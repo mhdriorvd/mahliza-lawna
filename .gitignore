@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Production build & TypeScript incremental cache
+dist/
+*.tsbuildinfo
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+
+# Local raw source assets & personal PDF (web-ready copies live in public/images/)
+Bg1.jpeg
+Bg2.jpeg
+CV. Mahliza Lawna.pdf
+Gemini_Generated_Image_*.jfif
+slider/

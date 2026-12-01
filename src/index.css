@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ivory: #f5f5eb;
+  --color-ivory-muted: #ecece0;
+  --color-ink: #1a1f25;
+  --color-ink-muted: #47524c;
+  --color-ink-subtle: #505c55;
+  --color-lime-cta: #bff16a;
+  --color-lime-cta-hover: #ace44e;
+  --color-lime-pill: #def4b4;
+  --color-lime-badge: #cdf382;
+  --color-olive-display: #6e9210;
+  --color-olive-text: #476208;
+  --color-forest: #16241c;
+  --color-forest-deep: #111c16;
+  --color-sage-light: #c8d4cc;
+  --color-error: #9e2a2b;
+}
+
+@layer base {
+  html {
+    background-color: #f5f5eb;
+    color: #1a1f25;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: #f5f5eb;
+    color: #1a1f25;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+
+  /* Restore pointer affordance after Tailwind preflight resets buttons to default. */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 3px solid #476208;
+    outline-offset: 3px;
+  }
+
+  .on-dark :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline-color: #bff16a;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background-color: #1a1f25;
+  color: #f5f5eb;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Signature frosted glass restricted to the 2 hero highlight cards (R-10). */
+.hero-glass-card {
+  background: rgba(245, 245, 235, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 14px 36px rgba(17, 28, 22, 0.16);
+}
+
+@supports (backdrop-filter: blur(14px)) {
+  .hero-glass-card {
+    background: rgba(245, 245, 235, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+
+/* Organic asymmetric hero image contour matching the reference landing page on desktop. */
+@media (min-width: 1024px) {
+  .hero-organic-clip {
+    clip-path: url(#hero-organic-mask);
+  }
+}
+
+/* Motion cards prepare hardware acceleration only when motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  .motion-card {
+    will-change: transform;
+    transform-style: preserve-3d;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
