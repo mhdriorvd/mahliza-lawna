@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { PortfolioContent } from '../types/cms';
-import { GlobeIcon } from './Icons';
+import { ClipboardIcon, GlobeIcon } from './Icons';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -73,6 +73,11 @@ export function PersonalSection({
     return () => mm.revert();
   }, []);
 
+  const hardSkills = personal.hardSkills.filter((item) => item.trim().length > 0);
+  const softSkills = personal.softSkills.filter((item) => item.trim().length > 0);
+  const careerFocus = personal.careerFocus.filter((item) => item.trim().length > 0);
+  const coreCompetencies = personal.coreCompetencies.filter((item) => item.trim().length > 0);
+
   return (
     <section id="personal" ref={sectionRef} className="bg-[#F5F5EB] py-16 sm:py-22 lg:py-28">
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
@@ -85,20 +90,19 @@ export function PersonalSection({
           </p>
         </div>
 
-        {/* Asymmetric editorial spread: organic portrait left, HR narrative right */}
         <div className="mt-10 lg:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-5 personal-reveal">
             <div className="personal-photo-frame relative overflow-hidden rounded-[1.75rem_4.25rem_1.75rem_4.25rem] bg-[#1C3325] aspect-[4/5] max-w-md mx-auto lg:max-w-none shadow-[0_18px_44px_rgba(22,36,28,0.12)]">
               <img
                 src={personal.aboutImage}
                 alt={personal.aboutImageAlt}
-                width={2778}
-                height={4160}
+                width={1200}
+                height={1797}
                 loading="lazy"
                 decoding="async"
                 className="personal-photo-parallax w-full h-[112%] object-cover object-[50%_18%]"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111C16]/85 via-[#111C16]/45 to-transparent p-5 sm:p-6">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111C16]/92 via-[#111C16]/72 to-transparent p-5 sm:p-6">
                 <p className="font-display font-bold text-sm text-[#F5F5EB]">
                   Universitas Sumatera Utara · Class of 2026
                 </p>
@@ -126,15 +130,17 @@ export function PersonalSection({
               ))}
             </div>
 
-            {personal.careerFocus.length > 0 && (
+            {careerFocus.length > 0 && (
               <div className="personal-reveal mt-8 pt-7 border-t border-[#DCDDCC]">
-                <h3 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
-                  Full-Time Target Areas
-                </h3>
+                {personal.careerFocusHeading.trim() && (
+                  <h3 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                    {personal.careerFocusHeading}
+                  </h3>
+                )}
                 <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {personal.careerFocus.map((area) => (
+                  {careerFocus.map((area, index) => (
                     <li
-                      key={area}
+                      key={`${area}-${index}`}
                       className="flex items-center gap-3 rounded-xl bg-white border border-[#E2E3D4] px-4 py-3 text-sm font-semibold text-[#1A1F25]"
                     >
                       <span
@@ -150,81 +156,188 @@ export function PersonalSection({
           </div>
         </div>
 
-        {/* Capabilities strip with deliberate hierarchy (languages wide, tools + competencies stacked) */}
-        <div className="capabilities-grid mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="capability-panel lg:col-span-7 rounded-3xl bg-white border border-[#DFDFD0] p-6 sm:p-8">
-            <div className="flex items-center justify-between gap-4">
+        {/* Capabilities layout: left card spans full height; right column splits into two equal 1/2-height cards. */}
+        <div className="capabilities-grid mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div
+            data-capability-card="left"
+            className="capability-panel lg:col-span-6 h-full rounded-3xl bg-white border border-[#DFDFD0] p-6 sm:p-8 flex flex-col"
+          >
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
-                  Multilingual Advantage
-                </p>
+                {personal.skillsCategoryLabel.trim() && (
+                  <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                    {personal.skillsCategoryLabel}
+                  </p>
+                )}
                 <h3 className="mt-1.5 font-display font-extrabold text-2xl text-[#1A1F25]">
-                  Three Working Languages
+                  {personal.skillsHeading}
                 </h3>
               </div>
               <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#DEF4B4] text-[#1A1F25] shrink-0">
-                <GlobeIcon className="w-5 h-5" />
+                <ClipboardIcon className="w-5 h-5" />
               </span>
             </div>
 
-            <div className="mt-6 divide-y divide-[#ECECE0]">
-              {personal.languages.map((lang, idx) => (
-                <div
-                  key={lang.id}
-                  className="py-4 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-5"
-                >
-                  <div className="sm:w-36 shrink-0 flex items-center gap-2.5">
-                    <span className="font-display font-bold text-xs text-[#476208]">
-                      0{idx + 1}
-                    </span>
-                    <span className="font-display font-bold text-base text-[#1A1F25]">
-                      {lang.name}
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-[#47524C]">{lang.context}</p>
+            <div className="mt-6 flex-1 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#ECECE0]">
+                  <h4 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                    {personal.hardSkillsLabel}
+                  </h4>
+                  <span className="text-xs font-display font-bold text-[#505C55]">
+                    {hardSkills.length}
+                  </span>
                 </div>
-              ))}
+                {hardSkills.length === 0 ? (
+                  <p className="mt-3 text-sm text-[#505C55]">
+                    No hard skills published yet. Add items in the CMS under Personal &amp; Skills.
+                  </p>
+                ) : (
+                  <ul className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {hardSkills.map((skill, index) => (
+                      <li
+                        key={`${skill}-${index}`}
+                        className="flex items-center gap-2.5 rounded-xl bg-[#FAF9F2] border border-[#E2E3D4] px-3.5 py-2.5 text-sm font-semibold text-[#1A1F25]"
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-[#6E9210] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{skill}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="pt-5 border-t border-[#ECECE0]">
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#ECECE0]">
+                  <h4 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                    {personal.softSkillsLabel}
+                  </h4>
+                  <span className="text-xs font-display font-bold text-[#505C55]">
+                    {softSkills.length}
+                  </span>
+                </div>
+                {softSkills.length === 0 ? (
+                  <p className="mt-3 text-sm text-[#505C55]">
+                    No soft skills published yet. Add items in the CMS under Personal &amp; Skills.
+                  </p>
+                ) : (
+                  <ul className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {softSkills.map((skill, index) => (
+                      <li
+                        key={`${skill}-${index}`}
+                        className="flex items-center gap-2.5 rounded-xl bg-[#FAF9F2] border border-[#E2E3D4] px-3.5 py-2.5 text-sm font-semibold text-[#1A1F25]"
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-[#6E9210] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{skill}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col gap-6">
-            <div className="capability-panel rounded-3xl bg-white border border-[#DFDFD0] p-6 sm:p-7">
-              <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
-                Software &amp; Administration
-              </p>
-              <h3 className="mt-1.5 font-display font-extrabold text-xl text-[#1A1F25]">
-                Daily Productivity Suite
-              </h3>
-              <ul className="mt-4 flex flex-wrap gap-2.5">
-                {personal.softwareTools.map((tool) => (
-                  <li
-                    key={tool}
-                    className="rounded-lg bg-[#F5F5EB] border border-[#D8DAC8] px-3.5 py-2 text-sm font-semibold text-[#1A1F25]"
-                  >
-                    {tool}
-                  </li>
-                ))}
-              </ul>
+          <div className="lg:col-span-6 grid grid-cols-1 lg:grid-rows-[1fr_1fr] gap-6">
+            <div
+              data-capability-card="right-top"
+              className="capability-panel h-full rounded-3xl bg-white border border-[#DFDFD0] p-6 sm:p-7 flex flex-col"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  {personal.languagesCategoryLabel.trim() && (
+                    <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                      {personal.languagesCategoryLabel}
+                    </p>
+                  )}
+                  <h3 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl text-[#1A1F25]">
+                    {personal.languagesHeading}
+                  </h3>
+                </div>
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-[#DEF4B4] text-[#1A1F25] shrink-0">
+                  <GlobeIcon className="w-5 h-5" />
+                </span>
+              </div>
+
+              {personal.languages.length === 0 ? (
+                <p className="mt-4 text-sm text-[#505C55]">
+                  No languages published yet. Add languages in the CMS under Personal &amp; Skills.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-[#ECECE0]">
+                  {personal.languages.map((lang) => (
+                    <div
+                      key={lang.id}
+                      className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4"
+                    >
+                      <div className="sm:w-40 shrink-0">
+                        <span className="block font-display font-bold text-[15px] text-[#1A1F25]">
+                          {lang.name}
+                        </span>
+                        {lang.level?.trim() && (
+                          <span className="mt-0.5 block text-[11px] font-display font-bold uppercase tracking-[0.06em] text-[#476208]">
+                            {lang.level}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm leading-relaxed text-[#47524C]">{lang.context}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <div className="capability-panel rounded-3xl bg-[#16241C] text-[#F5F5EB] p-6 sm:p-7 flex-1">
-              <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#BFF16A]">
-                Core Competencies
-              </p>
-              <h3 className="mt-1.5 font-display font-extrabold text-xl text-[#F5F5EB]">
-                How I Work With Teams
-              </h3>
-              <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-[#D6E0D9]">
-                {personal.coreCompetencies.map((skill) => (
-                  <li key={skill} className="flex items-start gap-2.5">
-                    <span
-                      className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#BFF16A] shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{skill}</span>
-                  </li>
-                ))}
-              </ul>
+            <div
+              data-capability-card="right-bottom"
+              className="capability-panel on-dark h-full rounded-3xl bg-[#16241C] text-[#F5F5EB] p-6 sm:p-7 flex flex-col"
+            >
+              <div>
+                {personal.teamworkCategoryLabel.trim() && (
+                  <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#BFF16A]">
+                    {personal.teamworkCategoryLabel}
+                  </p>
+                )}
+                <h3 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl text-[#F5F5EB]">
+                  {personal.teamworkHeading}
+                </h3>
+              </div>
+
+              {coreCompetencies.length === 0 ? (
+                <p className="mt-4 text-sm text-[#C8D4CC]">
+                  No competencies published yet. Add items in the CMS under Personal &amp; Skills.
+                </p>
+              ) : (
+                <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5 text-sm leading-relaxed text-[#C8D4CC]">
+                  {coreCompetencies.map((item, index) => {
+                    const colonIndex = item.indexOf(':');
+                    const hasLead = colonIndex > 0 && colonIndex < 48;
+                    const leadText = hasLead ? item.slice(0, colonIndex).trim() : '';
+                    const restText = hasLead ? item.slice(colonIndex + 1).trim() : item;
+
+                    return (
+                      <li key={`${item}-${index}`} className="flex items-start gap-2.5">
+                        <span
+                          className="mt-2 w-1.5 h-1.5 rounded-full bg-[#BFF16A] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {hasLead && (
+                            <strong className="font-display font-bold text-[#F5F5EB]">
+                              {leadText}:{' '}
+                            </strong>
+                          )}
+                          {restText}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           </div>
         </div>

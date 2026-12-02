@@ -45,12 +45,13 @@
     font-family: var(--font-display);
   }
 
-  /* Restore pointer affordance after Tailwind preflight resets buttons to default. */
+  /* Restore pointer affordance after Tailwind preflight resets interactive controls to default. */
   a[href],
   button:not(:disabled),
   summary,
   select:not(:disabled),
   label[for],
+  label:has(input:not(:disabled)),
   input[type="checkbox"]:not(:disabled),
   input[type="radio"]:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -96,7 +97,7 @@
   top: 1rem;
 }
 
-/* Signature frosted glass restricted to the 2 hero highlight cards (R-10). */
+/* Frosted glass restricted to the two desktop hero highlight cards. */
 .hero-glass-card {
   background: rgba(245, 245, 235, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.78);
@@ -111,14 +112,12 @@
   }
 }
 
-/* Organic asymmetric hero image contour matching the reference landing page on desktop. */
 @media (min-width: 1024px) {
   .hero-organic-clip {
     clip-path: url(#hero-organic-mask);
   }
 }
 
-/* Motion cards prepare hardware acceleration only when motion is allowed. */
 @media (prefers-reduced-motion: no-preference) {
   .motion-card {
     will-change: transform;

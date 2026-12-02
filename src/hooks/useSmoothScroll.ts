@@ -11,31 +11,52 @@ export function useSmoothScroll(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let cleanupLenis: (() => void) | null = null;
 
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      touchMultiplier: 1.4,
-    });
+    const start = () => {
+      if (cleanupLenis || mediaQuery.matches) return;
 
-    lenisRef.current = lenis;
-    lenis.on('scroll', ScrollTrigger.update);
+      const lenis = new Lenis({
+        duration: 1.05,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        touchMultiplier: 1.4,
+      });
 
-    const onTick = (time: number) => {
-      lenis.raf(time * 1000);
+      lenisRef.current = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+
+      const onTick = (time: number) => {
+        lenis.raf(time * 1000);
+      };
+
+      gsap.ticker.add(onTick);
+      gsap.ticker.lagSmoothing(0);
+
+      cleanupLenis = () => {
+        gsap.ticker.remove(onTick);
+        lenis.off('scroll', ScrollTrigger.update);
+        lenis.destroy();
+        lenisRef.current = null;
+        cleanupLenis = null;
+      };
     };
 
-    gsap.ticker.add(onTick);
-    gsap.ticker.lagSmoothing(0);
+    const onPreferenceChange = () => {
+      if (mediaQuery.matches) {
+        cleanupLenis?.();
+      } else {
+        start();
+      }
+    };
+
+    start();
+    mediaQuery.addEventListener('change', onPreferenceChange);
 
     return () => {
-      gsap.ticker.remove(onTick);
-      lenis.off('scroll', ScrollTrigger.update);
-      lenis.destroy();
-      lenisRef.current = null;
+      mediaQuery.removeEventListener('change', onPreferenceChange);
+      cleanupLenis?.();
     };
   }, [enabled]);
 

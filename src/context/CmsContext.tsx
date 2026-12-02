@@ -8,15 +8,30 @@ import {
 } from 'react';
 import { DEFAULT_PORTFOLIO_CONTENT } from '../data/defaultContent';
 import type { PortfolioContent } from '../types/cms';
+import { isValidPortfolioContent, normalizePortfolioContent } from '../utils/contentValidation';
 
 const LOCAL_STORAGE_KEY = 'mahliza_portfolio_cms_v1';
 
 export type CmsStatus = 'loading' | 'ready' | 'error';
+export type CmsStorageMode = 'cloudflare-r2' | 'dev-fs' | 'static';
 
 interface SaveResult {
   ok: boolean;
   persistedToFile: boolean;
+  unauthorized?: boolean;
   message: string;
+}
+
+interface AuthResult {
+  ok: boolean;
+  error?: string;
+}
+
+interface UploadResult {
+  ok: boolean;
+  url?: string;
+  unauthorized?: boolean;
+  error?: string;
 }
 
 interface CmsContextValue {
@@ -25,85 +40,19 @@ interface CmsContextValue {
   errorMessage: string | null;
   hasLocalDraft: boolean;
   devApiWritable: boolean;
+  devApiAuthenticated: boolean;
+  devEnvPasscodeManaged: boolean;
+  cmsStorageMode: CmsStorageMode;
   reloadContent: () => Promise<void>;
+  authenticateDevCms: (passcode: string) => Promise<AuthResult>;
+  logoutDevCms: () => Promise<void>;
   saveContent: (next: PortfolioContent) => Promise<SaveResult>;
   resetToPublished: () => Promise<void>;
   restoreFactoryDefault: () => Promise<SaveResult>;
-  uploadImage: (file: File) => Promise<{ ok: boolean; url?: string; error?: string }>;
+  uploadImage: (file: File) => Promise<UploadResult>;
 }
 
 const CmsContext = createContext<CmsContextValue | null>(null);
-
-function isValidPortfolioContent(value: unknown): value is PortfolioContent {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const candidate = value as Partial<PortfolioContent>;
-  return Boolean(
-    candidate.meta &&
-      candidate.hero &&
-      candidate.personal &&
-      candidate.education &&
-      candidate.experience &&
-      candidate.contact,
-  );
-}
-
-function mergeWithDefaults(partial: Partial<PortfolioContent>): PortfolioContent {
-  return {
-    meta: { ...DEFAULT_PORTFOLIO_CONTENT.meta, ...partial.meta },
-    hero: {
-      ...DEFAULT_PORTFOLIO_CONTENT.hero,
-      ...partial.hero,
-      cards: Array.isArray(partial.hero?.cards)
-        ? partial.hero.cards
-        : DEFAULT_PORTFOLIO_CONTENT.hero.cards,
-    },
-    personal: {
-      ...DEFAULT_PORTFOLIO_CONTENT.personal,
-      ...partial.personal,
-      paragraphs: Array.isArray(partial.personal?.paragraphs)
-        ? partial.personal.paragraphs
-        : DEFAULT_PORTFOLIO_CONTENT.personal.paragraphs,
-      careerFocus: Array.isArray(partial.personal?.careerFocus)
-        ? partial.personal.careerFocus
-        : DEFAULT_PORTFOLIO_CONTENT.personal.careerFocus,
-      languages: Array.isArray(partial.personal?.languages)
-        ? partial.personal.languages
-        : DEFAULT_PORTFOLIO_CONTENT.personal.languages,
-      softwareTools: Array.isArray(partial.personal?.softwareTools)
-        ? partial.personal.softwareTools
-        : DEFAULT_PORTFOLIO_CONTENT.personal.softwareTools,
-      coreCompetencies: Array.isArray(partial.personal?.coreCompetencies)
-        ? partial.personal.coreCompetencies
-        : DEFAULT_PORTFOLIO_CONTENT.personal.coreCompetencies,
-    },
-    education: {
-      ...DEFAULT_PORTFOLIO_CONTENT.education,
-      ...partial.education,
-      items: Array.isArray(partial.education?.items)
-        ? partial.education.items
-        : DEFAULT_PORTFOLIO_CONTENT.education.items,
-    },
-    experience: {
-      ...DEFAULT_PORTFOLIO_CONTENT.experience,
-      ...partial.experience,
-      categories:
-        Array.isArray(partial.experience?.categories) && partial.experience.categories.length > 0
-          ? partial.experience.categories
-          : DEFAULT_PORTFOLIO_CONTENT.experience.categories,
-      items: Array.isArray(partial.experience?.items)
-        ? partial.experience.items
-        : DEFAULT_PORTFOLIO_CONTENT.experience.items,
-    },
-    gallery: {
-      ...DEFAULT_PORTFOLIO_CONTENT.gallery,
-      ...partial.gallery,
-      items: Array.isArray(partial.gallery?.items)
-        ? partial.gallery.items
-        : DEFAULT_PORTFOLIO_CONTENT.gallery.items,
-    },
-    contact: { ...DEFAULT_PORTFOLIO_CONTENT.contact, ...partial.contact },
-  };
-}
 
 export function CmsProvider({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<PortfolioContent>(DEFAULT_PORTFOLIO_CONTENT);
@@ -111,18 +60,54 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasLocalDraft, setHasLocalDraft] = useState(false);
   const [devApiWritable, setDevApiWritable] = useState(false);
+  const [devApiAuthenticated, setDevApiAuthenticated] = useState(false);
+  const [devEnvPasscodeManaged, setDevEnvPasscodeManaged] = useState(false);
+  const [cmsStorageMode, setCmsStorageMode] = useState<CmsStorageMode>('static');
 
   const checkDevApi = useCallback(async () => {
     try {
-      const res = await fetch('/api/cms/status', { cache: 'no-store' });
+      const res = await fetch('/api/cms/status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
       if (res.ok) {
-        const data = (await res.json()) as { writable?: boolean };
-        setDevApiWritable(Boolean(data.writable));
+        const contentType = res.headers.get('content-type') ?? '';
+        if (!contentType.includes('application/json')) {
+          setDevApiWritable(false);
+          setDevApiAuthenticated(false);
+          setDevEnvPasscodeManaged(false);
+          setCmsStorageMode('static');
+          return;
+        }
+        const data = (await res.json()) as {
+          writable?: boolean;
+          authenticated?: boolean;
+          envPasscodeManaged?: boolean;
+          storage?: string;
+          mode?: string;
+        };
+        const writable = Boolean(data.writable);
+        setDevApiWritable(writable);
+        setDevApiAuthenticated(Boolean(data.authenticated));
+        setDevEnvPasscodeManaged(Boolean(data.envPasscodeManaged));
+        if (writable && data.storage === 'cloudflare-r2') {
+          setCmsStorageMode('cloudflare-r2');
+        } else if (writable && data.mode === 'dev-fs') {
+          setCmsStorageMode('dev-fs');
+        } else {
+          setCmsStorageMode('static');
+        }
       } else {
         setDevApiWritable(false);
+        setDevApiAuthenticated(false);
+        setDevEnvPasscodeManaged(false);
+        setCmsStorageMode('static');
       }
     } catch {
       setDevApiWritable(false);
+      setDevApiAuthenticated(false);
+      setDevEnvPasscodeManaged(false);
+      setCmsStorageMode('static');
     }
   }, []);
 
@@ -135,26 +120,48 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       if (savedDraftRaw) {
         const parsedDraft = JSON.parse(savedDraftRaw) as unknown;
         if (isValidPortfolioContent(parsedDraft)) {
-          setContent(mergeWithDefaults(parsedDraft));
+          setContent(normalizePortfolioContent(parsedDraft));
           setHasLocalDraft(true);
           setStatus('ready');
           return;
         }
+        window.localStorage.removeItem(LOCAL_STORAGE_KEY);
       }
     } catch {
-      window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+      try {
+        window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+      } catch {
+        // Ignore private-browsing storage errors.
+      }
     }
 
     try {
-      const res = await fetch(`/content.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+      let data: unknown = null;
+      const cacheBust = Date.now();
+
+      // Prefer live CMS API (Cloudflare R2 or local dev API), then fall back to static /content.json.
+      try {
+        const apiRes = await fetch(`/api/cms/content?t=${cacheBust}`, { cache: 'no-store' });
+        const apiType = apiRes.headers.get('content-type') ?? '';
+        if (apiRes.ok && apiType.includes('application/json')) {
+          data = (await apiRes.json()) as unknown;
+        }
+      } catch {
+        // Fall back to static /content.json below.
       }
-      const data = (await res.json()) as unknown;
+
+      if (data === null) {
+        const res = await fetch(`/content.json?t=${cacheBust}`, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        data = (await res.json()) as unknown;
+      }
+
       if (!isValidPortfolioContent(data)) {
         throw new Error('Published content.json is missing required sections.');
       }
-      setContent(mergeWithDefaults(data));
+      setContent(normalizePortfolioContent(data));
       setHasLocalDraft(false);
       setStatus('ready');
     } catch (err) {
@@ -172,37 +179,150 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   }, [checkDevApi, reloadContent]);
 
   useEffect(() => {
-    if (content.meta.siteTitle) {
-      document.title = content.meta.siteTitle;
+    const { siteTitle, siteDescription, ogImage, siteUrl, fullName } = content.meta;
+    if (siteTitle) {
+      document.title = siteTitle;
     }
-  }, [content.meta.siteTitle]);
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, value: string) => {
+      const trimmed = value.trim();
+      let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+      if (!trimmed) {
+        if (el) el.remove();
+        return;
+      }
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', trimmed);
+    };
+
+    const resolvedOgImage = (() => {
+      const raw = ogImage.trim();
+      if (!raw) return '';
+      if (/^https?:\/\//i.test(raw)) return raw;
+      const base = siteUrl.trim() || window.location.origin;
+      try {
+        return new URL(raw, base).toString();
+      } catch {
+        return raw;
+      }
+    })();
+
+    upsertMeta('name', 'description', siteDescription);
+    upsertMeta('property', 'og:title', siteTitle);
+    upsertMeta('property', 'og:description', siteDescription);
+    upsertMeta('property', 'og:image', resolvedOgImage);
+    upsertMeta('property', 'og:image:alt', `${fullName} portfolio preview`);
+    upsertMeta('property', 'og:url', siteUrl.trim());
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', siteTitle);
+    upsertMeta('name', 'twitter:description', siteDescription);
+    upsertMeta('name', 'twitter:image', resolvedOgImage);
+  }, [
+    content.meta.siteTitle,
+    content.meta.siteDescription,
+    content.meta.ogImage,
+    content.meta.siteUrl,
+    content.meta.fullName,
+  ]);
+
+  const authenticateDevCms = useCallback(async (passcode: string): Promise<AuthResult> => {
+    try {
+      const res = await fetch('/api/cms/auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (res.ok && data.ok) {
+        setDevApiAuthenticated(true);
+        return { ok: true };
+      }
+      setDevApiAuthenticated(false);
+      return { ok: false, error: data.error ?? 'Authentication failed.' };
+    } catch {
+      return { ok: false, error: 'Unable to reach local CMS authentication endpoint.' };
+    }
+  }, []);
+
+  const logoutDevCms = useCallback(async () => {
+    setDevApiAuthenticated(false);
+    try {
+      await fetch('/api/cms/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } catch {
+      // Ignore network errors on logout.
+    }
+  }, []);
 
   const saveContent = useCallback(
     async (next: PortfolioContent): Promise<SaveResult> => {
-      const normalized = mergeWithDefaults(next);
-      setContent(normalized);
+      const normalized = normalizePortfolioContent(next);
 
       if (devApiWritable) {
         try {
           const res = await fetch('/api/cms/content', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(normalized),
           });
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            message?: string;
+            error?: string;
+          };
+
+          if (res.status === 401) {
+            setDevApiAuthenticated(false);
+            return {
+              ok: false,
+              persistedToFile: false,
+              unauthorized: true,
+              message: data.error ?? 'CMS session expired. Please unlock again.',
+            };
+          }
+
           if (res.ok) {
-            window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+            setContent(normalized);
+            try {
+              window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+            } catch {
+              // Ignore storage cleanup failure.
+            }
             setHasLocalDraft(false);
             return {
               ok: true,
               persistedToFile: true,
-              message: 'Saved directly to public/content.json and updated live preview.',
+              message:
+                data.message ??
+                (cmsStorageMode === 'cloudflare-r2'
+                  ? 'Saved to Cloudflare R2 and updated live website.'
+                  : 'Saved directly to public/content.json and updated live preview.'),
             };
           }
+
+          return {
+            ok: false,
+            persistedToFile: false,
+            message: data.error ?? 'Unable to save content to public/content.json.',
+          };
         } catch {
-          // Fall back to local browser draft if dev server write fails.
+          return {
+            ok: false,
+            persistedToFile: false,
+            message: 'Local dev server could not be reached. Check that npm run dev is running.',
+          };
         }
       }
 
+      setContent(normalized);
       try {
         window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(normalized));
         setHasLocalDraft(true);
@@ -220,28 +340,36 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         };
       }
     },
-    [devApiWritable],
+    [devApiWritable, cmsStorageMode],
   );
 
   const resetToPublished = useCallback(async () => {
-    window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+    try {
+      window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+    } catch {
+      // Ignore private-browsing storage errors.
+    }
     setHasLocalDraft(false);
     await reloadContent();
   }, [reloadContent]);
 
   const restoreFactoryDefault = useCallback(async (): Promise<SaveResult> => {
-    window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+    try {
+      window.localStorage.removeItem(LOCAL_STORAGE_KEY);
+    } catch {
+      // Ignore private-browsing storage errors.
+    }
     return saveContent(DEFAULT_PORTFOLIO_CONTENT);
   }, [saveContent]);
 
   const uploadImage = useCallback(
-    async (file: File): Promise<{ ok: boolean; url?: string; error?: string }> => {
+    async (file: File): Promise<UploadResult> => {
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
       if (!allowedTypes.includes(file.type)) {
         return { ok: false, error: 'Please select a JPEG, PNG, or WebP image.' };
       }
-      if (file.size > 6 * 1024 * 1024) {
-        return { ok: false, error: 'Image file must be under 6 MB.' };
+      if (file.size === 0 || file.size > 6 * 1024 * 1024) {
+        return { ok: false, error: 'Image file must be between 1 byte and 6 MB.' };
       }
 
       const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -255,16 +383,31 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         try {
           const res = await fetch('/api/cms/upload', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ filename: file.name, dataUrl }),
           });
-          const data = (await res.json()) as { ok?: boolean; url?: string; error?: string };
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            url?: string;
+            error?: string;
+          };
+
+          if (res.status === 401) {
+            setDevApiAuthenticated(false);
+            return {
+              ok: false,
+              unauthorized: true,
+              error: data.error ?? 'CMS session expired. Please unlock again.',
+            };
+          }
+
           if (res.ok && data.url) {
             return { ok: true, url: data.url };
           }
           return { ok: false, error: data.error ?? 'Upload failed.' };
         } catch {
-          return { ok: false, error: 'Dev upload endpoint unreachable.' };
+          return { ok: false, error: 'CMS upload endpoint unreachable.' };
         }
       }
 
@@ -281,7 +424,12 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         errorMessage,
         hasLocalDraft,
         devApiWritable,
+        devApiAuthenticated,
+        devEnvPasscodeManaged,
+        cmsStorageMode,
         reloadContent,
+        authenticateDevCms,
+        logoutDevCms,
         saveContent,
         resetToPublished,
         restoreFactoryDefault,

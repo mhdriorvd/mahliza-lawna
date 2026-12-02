@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { PortfolioContent } from '../types/cms';
+import { sanitizeHttpUrl } from '../utils/url';
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -62,54 +63,57 @@ export function HeroSection({
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
+      }, section);
 
-        // Subtle scroll-linked depth on desktop only so mobile layout stays steady.
-        if (window.innerWidth >= 1024) {
-          gsap.to('.hero-photo-parallax', {
-            yPercent: 7,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.7,
-            },
-          });
+      return () => ctx.revert();
+    });
 
-          gsap.to('.hero-orbit-ring', {
-            rotation: 9,
-            transformOrigin: '50% 50%',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.9,
-            },
-          });
+    mm.add('(prefers-reduced-motion: no-preference) and (min-width: 1024px)', () => {
+      const ctx = gsap.context(() => {
+        gsap.to('.hero-photo-parallax', {
+          yPercent: 7,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.7,
+          },
+        });
 
-          gsap.to('.hero-card-top', {
-            y: -26,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.8,
-            },
-          });
+        gsap.to('.hero-orbit-ring', {
+          rotation: 9,
+          transformOrigin: '50% 50%',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.9,
+          },
+        });
 
-          gsap.to('.hero-card-bottom', {
-            y: -14,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 0.8,
-            },
-          });
-        }
+        gsap.to('.hero-card-top', {
+          y: -26,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.8,
+          },
+        });
+
+        gsap.to('.hero-card-bottom', {
+          y: -14,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.8,
+          },
+        });
       }, section);
 
       return () => ctx.revert();
@@ -120,7 +124,8 @@ export function HeroSection({
 
   const topCard = hero.cards[0];
   const bottomCard = hero.cards[1];
-  const hasCvUrl = Boolean(cvDriveUrl.trim());
+  const safeCvUrl = sanitizeHttpUrl(cvDriveUrl);
+  const hasCvUrl = Boolean(safeCvUrl);
 
   const renderCardIcon = (icon: PortfolioContent['hero']['cards'][number]['icon']) => (
     <PortfolioIcon name={icon} className="w-5 h-5 text-[#1A1F25]" />
@@ -169,7 +174,7 @@ export function HeroSection({
 
             {hasCvUrl ? (
               <a
-                href={cvDriveUrl}
+                href={safeCvUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-white hover:bg-[#ECECE0] active:scale-[0.98] border border-[#C9CCB8] text-[#1A1F25] font-semibold text-sm px-5 sm:px-6 min-h-[50px] transition-all duration-150"

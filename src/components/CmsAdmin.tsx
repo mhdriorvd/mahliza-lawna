@@ -6,6 +6,9 @@ import type {
   GalleryItem,
   PortfolioContent,
 } from '../types/cms';
+import { isValidPortfolioContent, normalizePortfolioContent } from '../utils/contentValidation';
+import { sanitizeEmail, sanitizeHttpUrl, sanitizeImageSrc } from '../utils/url';
+import { GalleryFocusPicker } from './GalleryFocusPicker';
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -53,21 +56,31 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     content,
     hasLocalDraft,
     devApiWritable,
+    devApiAuthenticated,
+    devEnvPasscodeManaged,
+    cmsStorageMode,
+    authenticateDevCms,
+    logoutDevCms,
     saveContent,
     resetToPublished,
     restoreFactoryDefault,
     uploadImage,
   } = useCms();
 
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
+  const [staticUnlocked, setStaticUnlocked] = useState<boolean>(() => {
     try {
       return window.sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1';
     } catch {
       return false;
     }
   });
+  const unlocked = devApiWritable ? devApiAuthenticated : staticUnlocked;
+
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState<string | null>(null);
+  const [authenticating, setAuthenticating] = useState(false);
+  const [showPasscode, setShowPasscode] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
 
   const [draft, setDraft] = useState<PortfolioContent>(() => structuredClone(content));
   const [activeTab, setActiveTab] = useState<AdminTab>('general');
@@ -86,17 +99,47 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     setDirty(false);
   }, [content]);
 
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
   const updateDraft = (updater: (prev: PortfolioContent) => PortfolioContent) => {
     setDraft((prev) => updater(prev));
     setDirty(true);
     setFeedback(null);
   };
 
-  const handleUnlock = (event: React.FormEvent) => {
+  const handleUnlock = async (event: React.FormEvent) => {
     event.preventDefault();
+    const cleaned = passcodeInput.trim();
+    if (!cleaned) {
+      setPasscodeError('Please enter the editor passcode.');
+      return;
+    }
+
+    if (devApiWritable) {
+      setAuthenticating(true);
+      const res = await authenticateDevCms(cleaned);
+      setAuthenticating(false);
+      if (res.ok) {
+        setPasscodeInput('');
+        setPasscodeError(null);
+      } else {
+        setPasscodeError(res.error ?? 'Incorrect passcode.');
+      }
+      return;
+    }
+
     const expected = content.meta.cmsPasscode || 'mahliza2026';
-    if (passcodeInput.trim() === expected) {
-      setUnlocked(true);
+    if (cleaned === expected) {
+      setStaticUnlocked(true);
+      setPasscodeInput('');
       setPasscodeError(null);
       try {
         window.sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
@@ -104,13 +147,18 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
         // Ignore private-browsing storage restrictions.
       }
     } else {
-      setPasscodeError('Incorrect passcode. Check the default passcode or your saved setting.');
+      setPasscodeError('Incorrect passcode. Check your saved CMS passcode or README.md.');
     }
   };
 
-  const handleLock = () => {
-    setUnlocked(false);
+  const handleLock = async () => {
     setPasscodeInput('');
+    setConfirmRestore(false);
+    if (devApiWritable) {
+      await logoutDevCms();
+      return;
+    }
+    setStaticUnlocked(false);
     try {
       window.sessionStorage.removeItem(SESSION_UNLOCK_KEY);
     } catch {
@@ -120,21 +168,58 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
 
   const handleSave = async () => {
     const cvUrl = draft.meta.cvDriveUrl.trim();
-    if (cvUrl && !/^https?:\/\/.+/i.test(cvUrl)) {
+    if (cvUrl && !sanitizeHttpUrl(cvUrl)) {
       setActiveTab('general');
       setFeedback({
         kind: 'error',
-        text: 'Google Drive CV URL must start with https:// or be left empty.',
+        text: 'Google Drive CV URL must be a valid https:// or http:// link, or left empty.',
+      });
+      return;
+    }
+
+    if (draft.hero.heroImage.trim() && !sanitizeImageSrc(draft.hero.heroImage)) {
+      setActiveTab('hero');
+      setFeedback({
+        kind: 'error',
+        text: 'Hero image must be a valid /images/ path or http(s) URL.',
+      });
+      return;
+    }
+
+    if (draft.personal.aboutImage.trim() && !sanitizeImageSrc(draft.personal.aboutImage)) {
+      setActiveTab('personal');
+      setFeedback({
+        kind: 'error',
+        text: 'Personal portrait must be a valid /images/ path or http(s) URL.',
+      });
+      return;
+    }
+
+    if (!sanitizeEmail(draft.contact.email)) {
+      setActiveTab('contact');
+      setFeedback({
+        kind: 'error',
+        text: 'Please enter a valid contact email address.',
+      });
+      return;
+    }
+
+    const instagramUrl = draft.contact.instagramUrl.trim();
+    if (instagramUrl && !sanitizeHttpUrl(instagramUrl)) {
+      setActiveTab('contact');
+      setFeedback({
+        kind: 'error',
+        text: 'Instagram URL must be a valid https:// or http:// link, or left empty.',
       });
       return;
     }
 
     const linkedinUrl = draft.contact.linkedinUrl.trim();
-    if (linkedinUrl && !/^https?:\/\/.+/i.test(linkedinUrl)) {
+    if (linkedinUrl && !sanitizeHttpUrl(linkedinUrl)) {
       setActiveTab('contact');
       setFeedback({
         kind: 'error',
-        text: 'LinkedIn URL must start with https:// or be left empty.',
+        text: 'LinkedIn URL must be a valid https:// or http:// link, or left empty.',
       });
       return;
     }
@@ -150,13 +235,13 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     }
 
     const incompleteSlideIndex = draft.gallery.items.findIndex(
-      (item) => !item.image.trim() || !item.title.trim(),
+      (item) => !sanitizeImageSrc(item.image) || !item.title.trim(),
     );
     if (incompleteSlideIndex !== -1) {
       setActiveTab('gallery');
       setFeedback({
         kind: 'error',
-        text: `Gallery Slide #${incompleteSlideIndex + 1} needs a photo and a slide title before saving, or delete the empty slide.`,
+        text: `Gallery Slide #${incompleteSlideIndex + 1} needs a valid photo and a slide title before saving, or delete the empty slide.`,
       });
       return;
     }
@@ -164,6 +249,11 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     setSaving(true);
     const result = await saveContent(draft);
     setSaving(false);
+
+    if (result.unauthorized) {
+      setPasscodeError(result.message);
+      return;
+    }
 
     if (result.ok) {
       setDirty(false);
@@ -181,6 +271,11 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     const res = await uploadImage(file);
     setUploadingField(null);
 
+    if (res.unauthorized) {
+      setPasscodeError(res.error ?? 'CMS session expired. Please unlock again.');
+      return;
+    }
+
     if (!res.ok || !res.url) {
       setFeedback({ kind: 'error', text: res.error ?? 'Photo upload failed.' });
       return;
@@ -193,19 +288,39 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
       if (target === 'about') {
         return { ...prev, personal: { ...prev.personal, aboutImage: res.url! } };
       }
+      if (target === 'ogImage') {
+        return { ...prev, meta: { ...prev.meta, ogImage: res.url! } };
+      }
+      if (target.startsWith('edu-logo:')) {
+        const eduId = target.slice('edu-logo:'.length);
+        return {
+          ...prev,
+          education: {
+            ...prev.education,
+            items: prev.education.items.map((item) =>
+              item.id === eduId ? { ...item, logo: res.url! } : item,
+            ),
+          },
+        };
+      }
       return {
         ...prev,
         gallery: {
           ...prev.gallery,
           items: prev.gallery.items.map((item) =>
-            item.id === target ? { ...item, image: res.url! } : item,
+            item.id === target ? { ...item, image: res.url!, focusX: 50, focusY: 50 } : item,
           ),
         },
       };
     });
     setFeedback({
       kind: 'success',
-      text: 'Photo loaded into draft. Click Save Changes to apply it.',
+      text:
+        target === 'ogImage'
+          ? 'Share preview image loaded into draft. Click Save Changes to publish.'
+          : target.startsWith('edu-logo:')
+            ? 'University logo loaded into draft. Click Save Changes to publish.'
+            : 'Photo loaded into draft. Drag the photo preview to adjust framing if needed, then click Save Changes.',
     });
   };
 
@@ -217,6 +332,8 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
       tag: '',
       title: '',
       description: '',
+      focusX: 50,
+      focusY: 50,
     };
     updateDraft((prev) => ({
       ...prev,
@@ -255,19 +372,19 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as Partial<PortfolioContent>;
-      if (!parsed.meta || !parsed.hero || !parsed.experience || !parsed.education) {
+      const parsed = JSON.parse(text) as unknown;
+      if (!isValidPortfolioContent(parsed)) {
         setFeedback({
           kind: 'error',
           text: 'Imported file is not a valid portfolio content.json structure.',
         });
         return;
       }
-      setDraft(parsed as PortfolioContent);
+      setDraft(normalizePortfolioContent(parsed));
       setDirty(true);
       setFeedback({
         kind: 'success',
-        text: 'Imported JSON into editor. Review your changes and click Save Changes.',
+        text: 'Imported and sanitized JSON into editor. Review your changes and click Save Changes.',
       });
     } catch {
       setFeedback({ kind: 'error', text: 'Could not parse JSON file.' });
@@ -278,6 +395,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
     const nextItem: EducationItem = {
       id: `edu-${Date.now()}`,
       institution: 'Institution Name',
+      logo: '',
       degree: 'Degree or Program',
       faculty: 'Faculty or Department',
       period: '2026 - Present',
@@ -393,7 +511,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
 
   if (!unlocked) {
     return (
-      <div className="min-h-screen bg-[#F5F5EB] text-[#1A1F25] flex items-center justify-center p-5">
+      <main className="min-h-screen bg-[#F5F5EB] text-[#1A1F25] flex items-center justify-center p-5">
         <div className="w-full max-w-md rounded-3xl bg-white border border-[#D8DAC8] p-7 sm:p-9 shadow-[0_18px_48px_rgba(26,31,37,0.1)]">
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center rounded-lg bg-[#DEF4B4] px-3 py-1 text-xs font-display font-bold text-[#1A1F25]">
@@ -413,12 +531,14 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
             Unlock Content Editor
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#47524C]">
-            Enter the local editor passcode to manage hero copy, Google Drive CV link, education,
-            experience, and contact details. This is a browser-side editor lock for owner
-            convenience.
+            {cmsStorageMode === 'cloudflare-r2'
+              ? 'Authenticate with your Cloudflare CMS passcode to edit content, upload photos, and publish live to R2.'
+              : devApiWritable
+                ? 'Authenticate with the local dev server to edit content, upload photos, and write directly to public/content.json.'
+                : 'Enter the local editor passcode to preview edits in your browser and export content.json.'}
           </p>
 
-          <form onSubmit={handleUnlock} className="mt-6 space-y-4">
+          <form onSubmit={(e) => void handleUnlock(e)} className="mt-6 space-y-4">
             <div>
               <label htmlFor="cms-passcode" className="block text-sm font-semibold text-[#1A1F25]">
                 Editor Passcode
@@ -444,24 +564,31 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
 
             <button
               type="submit"
-              className="w-full rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] text-[#1A1F25] font-display font-bold text-sm min-h-[48px] transition-colors"
+              disabled={authenticating}
+              className="w-full rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] disabled:opacity-60 text-[#1A1F25] font-display font-bold text-sm min-h-[48px] transition-colors"
             >
-              Open CMS Editor
+              {authenticating ? 'Verifying...' : 'Open CMS Editor'}
             </button>
           </form>
 
           <p className="mt-5 text-xs text-[#505C55]">
-            Default initial passcode: <code className="font-mono font-bold">mahliza2026</code>{' '}
-            (changeable inside General &amp; CV Link settings).
+            {devEnvPasscodeManaged
+              ? 'Local passcode is managed via the CMS_PASSCODE environment variable.'
+              : 'Use your configured CMS passcode (see README.md for local setup details).'}
           </p>
         </div>
-      </div>
+      </main>
     );
   }
 
+  const safeDraftCvUrl = sanitizeHttpUrl(draft.meta.cvDriveUrl);
+
   return (
     <div className="min-h-screen bg-[#F5F5EB] text-[#1A1F25]">
-      {/* Top CMS bar */}
+      <a href="#cms-editor-main" className="skip-link">
+        Skip to CMS editor
+      </a>
+
       <header className="sticky top-0 z-40 bg-white border-b border-[#DCDDCC]">
         <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -469,9 +596,11 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
               Portfolio CMS
             </span>
             <span className="text-xs sm:text-sm font-medium text-[#47524C]">
-              {devApiWritable
-                ? 'Local dev mode: saves directly to public/content.json'
-                : 'Static preview mode: saves to browser draft + JSON export'}
+              {cmsStorageMode === 'cloudflare-r2'
+                ? 'Cloudflare R2 live mode: changes publish directly to your live site'
+                : devApiWritable
+                  ? 'Local dev mode: saves directly to public/content.json'
+                  : 'Static preview mode: saves to browser draft + JSON export'}
             </span>
           </div>
 
@@ -499,7 +628,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
             </button>
             <button
               type="button"
-              onClick={handleLock}
+              onClick={() => void handleLock()}
               className="inline-flex items-center justify-center rounded-full border border-[#DCDDCC] text-[#47524C] hover:text-[#1A1F25] text-xs font-semibold px-3.5 min-h-[44px]"
             >
               Lock
@@ -513,7 +642,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
           <div
             role={feedback.kind === 'error' ? 'alert' : 'status'}
             aria-live="polite"
-            className={`mb-6 flex items-start justify-between gap-3 rounded-2xl px-5 py-4 text-sm font-semibold border ${
+            className={`mb-6 flex items-center justify-between gap-3 rounded-2xl px-5 py-3 text-sm font-semibold border ${
               feedback.kind === 'error'
                 ? 'bg-[#FFF5F5] border-[#9E2A2B] text-[#9E2A2B]'
                 : 'bg-[#DEF4B4] border-[#6E9210] text-[#1A1F25]'
@@ -529,7 +658,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
               type="button"
               onClick={() => setFeedback(null)}
               aria-label="Dismiss notification"
-              className="p-1 text-current"
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-current shrink-0"
             >
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -537,7 +666,6 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Section navigation shell */}
           <nav
             aria-label="CMS sections"
             className="lg:col-span-3 rounded-3xl bg-white border border-[#DCDDCC] p-3"
@@ -562,7 +690,10 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                   >
                     <span>{tab.label}</span>
                     {isActive && (
-                      <span className="hidden lg:inline-block w-2 h-2 rounded-full bg-[#BFF16A]" />
+                      <span
+                        className="hidden lg:inline-block w-2 h-2 rounded-full bg-[#BFF16A]"
+                        aria-hidden="true"
+                      />
                     )}
                   </button>
                 );
@@ -570,8 +701,10 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
             </div>
           </nav>
 
-          {/* Main editor panel */}
-          <main className="lg:col-span-9 rounded-3xl bg-white border border-[#DCDDCC] p-5 sm:p-8">
+          <main
+            id="cms-editor-main"
+            className="lg:col-span-9 rounded-3xl bg-white border border-[#DCDDCC] p-5 sm:p-8"
+          >
             {activeTab === 'general' && (
               <div className="space-y-6">
                 <div>
@@ -632,10 +765,10 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                         className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-white px-4 min-h-[46px] text-sm"
                       />
                     </div>
-                    {draft.meta.cvDriveUrl.trim() && (
+                    {safeDraftCvUrl && (
                       <div className="flex items-end">
                         <a
-                          href={draft.meta.cvDriveUrl}
+                          href={safeDraftCvUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 rounded-full bg-[#16241C] text-[#F5F5EB] text-sm font-semibold px-5 min-h-[46px]"
@@ -736,18 +869,194 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                     >
                       Local Editor Passcode
                     </label>
-                    <input
-                      id="cms-new-passcode"
-                      type="text"
-                      value={draft.meta.cmsPasscode}
-                      onChange={(e) =>
-                        updateDraft((prev) => ({
-                          ...prev,
-                          meta: { ...prev.meta, cmsPasscode: e.target.value },
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
-                    />
+                    <div className="mt-1.5 flex gap-2">
+                      <input
+                        id="cms-new-passcode"
+                        type={showPasscode ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        disabled={devEnvPasscodeManaged}
+                        value={draft.meta.cmsPasscode}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            meta: { ...prev.meta, cmsPasscode: e.target.value },
+                          }))
+                        }
+                        className="flex-1 rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] disabled:opacity-60 px-4 min-h-[46px] text-sm"
+                      />
+                      <button
+                        type="button"
+                        disabled={devEnvPasscodeManaged}
+                        onClick={() => setShowPasscode((prev) => !prev)}
+                        className="rounded-xl border border-[#CFD2BF] bg-white hover:bg-[#ECECE0] disabled:opacity-50 px-3.5 min-h-[46px] text-xs font-bold text-[#1A1F25]"
+                      >
+                        {showPasscode ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
+                    {devEnvPasscodeManaged && (
+                      <p className="mt-1 text-xs text-[#505C55]">
+                        Overridden locally by CMS_PASSCODE in your environment.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* SEO, Social Share Preview (OG Image) & Footer Admin Link Visibility */}
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#CFD2BF] p-5 space-y-5">
+                  <div>
+                    <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                      SEO, Social Share Preview (OG Image) &amp; Footer Visibility
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-[#47524C]">
+                      Controls how your portfolio link looks when shared on WhatsApp, LinkedIn, or
+                      email, and whether the CMS Admin shortcut appears in the public footer.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="lg:col-span-5 space-y-2">
+                      <span className="block text-xs font-display font-bold uppercase tracking-[0.06em] text-[#476208]">
+                        Link Share Card Preview
+                      </span>
+                      <div className="overflow-hidden rounded-2xl bg-white border border-[#DCDDCC] shadow-xs">
+                        <div className="aspect-[1.91/1] w-full bg-[#1C3325] overflow-hidden">
+                          {draft.meta.ogImage.trim() ? (
+                            <img
+                              src={draft.meta.ogImage}
+                              alt="Social share card preview"
+                              className="w-full h-full object-cover object-top block"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-[#C8D4CC] p-4 text-center">
+                              No share preview image selected
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-3.5 space-y-1">
+                          <p className="text-[11px] font-mono uppercase tracking-[0.04em] text-[#505C55] truncate">
+                            {draft.meta.siteUrl.trim().replace(/^https?:\/\//i, '') ||
+                              'your-portfolio-domain.com'}
+                          </p>
+                          <p className="font-display font-bold text-sm text-[#1A1F25] line-clamp-1">
+                            {draft.meta.siteTitle || draft.meta.fullName}
+                          </p>
+                          <p className="text-xs leading-relaxed text-[#47524C] line-clamp-2">
+                            {draft.meta.siteDescription}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-7 space-y-4">
+                      <div>
+                        <label htmlFor="cms-og-image" className="block text-xs font-semibold">
+                          Share Preview Image (og:image)
+                        </label>
+                        <div className="mt-1 flex gap-2">
+                          <input
+                            id="cms-og-image"
+                            type="text"
+                            value={draft.meta.ogImage}
+                            placeholder="/images/mahliza-hero.jpg"
+                            onChange={(e) =>
+                              updateDraft((prev) => ({
+                                ...prev,
+                                meta: { ...prev.meta, ogImage: e.target.value },
+                              }))
+                            }
+                            className="flex-1 rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                          />
+                          <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[44px] text-xs font-bold text-[#1A1F25] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[#476208]">
+                            <span>
+                              {uploadingField === 'ogImage' ? 'Loading...' : 'Upload'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="sr-only"
+                              onChange={(e) => {
+                                void handleUploadPhoto('ogImage', e.target.files?.[0]);
+                                e.currentTarget.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#505C55]">
+                          Recommended ratio 1200x630 (landscape) or your hero photo. Baked into
+                          index.html automatically during build.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label htmlFor="cms-site-desc" className="block text-xs font-semibold">
+                          Meta &amp; Social Share Description
+                        </label>
+                        <textarea
+                          id="cms-site-desc"
+                          rows={2}
+                          value={draft.meta.siteDescription}
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              meta: { ...prev.meta, siteDescription: e.target.value },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="cms-site-url" className="block text-xs font-semibold">
+                          Public Website URL (optional, used for og:url &amp; full image URL on deploy)
+                        </label>
+                        <input
+                          id="cms-site-url"
+                          type="url"
+                          value={draft.meta.siteUrl}
+                          placeholder="https://mahlizalawna.vercel.app"
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              meta: { ...prev.meta, siteUrl: e.target.value },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                        />
+                      </div>
+
+                      <div className="rounded-xl bg-white border border-[#DCDDCC] p-3.5">
+                        <label
+                          htmlFor="cms-footer-admin-toggle"
+                          className="flex items-start gap-3 cursor-pointer"
+                        >
+                          <input
+                            id="cms-footer-admin-toggle"
+                            type="checkbox"
+                            checked={draft.meta.showFooterAdminLink}
+                            onChange={(e) =>
+                              updateDraft((prev) => ({
+                                ...prev,
+                                meta: { ...prev.meta, showFooterAdminLink: e.target.checked },
+                              }))
+                            }
+                            className="mt-0.5 h-5 w-5 rounded border-[#CFD2BF] accent-[#16241C] shrink-0"
+                          />
+                          <span>
+                            <span className="block text-sm font-bold text-[#1A1F25]">
+                              Show &quot;CMS Admin&quot; button in public Footer
+                            </span>
+                            <span className="mt-0.5 block text-xs leading-relaxed text-[#47524C]">
+                              Recommended OFF when sending your portfolio to recruiters. You can
+                              always open this panel anytime by typing{' '}
+                              <code className="font-mono text-[11px] bg-[#ECECE0] px-1 py-0.5 rounded">
+                                /admin
+                              </code>{' '}
+                              in the address bar.
+                            </span>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -866,13 +1175,16 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                         }
                         className="flex-1 rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
                       />
-                      <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[46px] text-xs font-bold text-[#1A1F25]">
+                      <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[46px] text-xs font-bold text-[#1A1F25] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[#476208]">
                         <span>{uploadingField === 'hero' ? 'Loading...' : 'Upload'}</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
-                          onChange={(e) => void handleUploadPhoto('hero', e.target.files?.[0])}
+                          onChange={(e) => {
+                            void handleUploadPhoto('hero', e.target.files?.[0]);
+                            e.currentTarget.value = '';
+                          }}
                         />
                       </label>
                     </div>
@@ -1031,26 +1343,52 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
 
             {activeTab === 'personal' && (
               <div className="space-y-6">
-                <h1 className="font-display font-extrabold text-2xl text-[#1A1F25]">
-                  Personal Profile, Languages &amp; Skills
-                </h1>
-
                 <div>
-                  <label htmlFor="personal-heading" className="block text-sm font-semibold">
-                    Section Heading
-                  </label>
-                  <input
-                    id="personal-heading"
-                    type="text"
-                    value={draft.personal.heading}
-                    onChange={(e) =>
-                      updateDraft((prev) => ({
-                        ...prev,
-                        personal: { ...prev.personal, heading: e.target.value },
-                      }))
-                    }
-                    className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
-                  />
+                  <h1 className="font-display font-extrabold text-2xl text-[#1A1F25]">
+                    Personal Profile, Skills &amp; Languages
+                  </h1>
+                  <p className="mt-1 text-sm text-[#47524C]">
+                    Edit profile narrative, target areas, and all category titles and items across
+                    the Left Card (Hard &amp; Soft Skills), Top-Right Card (Languages), and
+                    Bottom-Right Card (How I Work With Teams).
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="personal-section-label" className="block text-sm font-semibold">
+                      Section Label
+                    </label>
+                    <input
+                      id="personal-section-label"
+                      type="text"
+                      value={draft.personal.sectionLabel}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          personal: { ...prev.personal, sectionLabel: e.target.value },
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="personal-heading" className="block text-sm font-semibold">
+                      Section Heading
+                    </label>
+                    <input
+                      id="personal-heading"
+                      type="text"
+                      value={draft.personal.heading}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          personal: { ...prev.personal, heading: e.target.value },
+                        }))
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -1082,7 +1420,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                     onChange={(e) =>
                       updateDraft((prev) => ({
                         ...prev,
-                        personal: { ...prev.personal, paragraphs: linesToArray(e.target.value) },
+                        personal: { ...prev.personal, paragraphs: e.target.value.split('\n') },
                       }))
                     }
                     className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] p-4 text-sm"
@@ -1106,84 +1444,202 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                       }
                       className="flex-1 rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
                     />
-                    <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[46px] text-xs font-bold text-[#1A1F25]">
+                    <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[46px] text-xs font-bold text-[#1A1F25] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[#476208]">
                       <span>{uploadingField === 'about' ? 'Loading...' : 'Upload'}</span>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         className="sr-only"
-                        onChange={(e) => void handleUploadPhoto('about', e.target.files?.[0])}
+                        onChange={(e) => {
+                          void handleUploadPhoto('about', e.target.files?.[0]);
+                          e.currentTarget.value = '';
+                        }}
                       />
                     </label>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-5 space-y-4">
+                  <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                    Target Areas
+                  </h2>
                   <div>
-                    <label htmlFor="personal-focus" className="block text-sm font-semibold">
-                      Target Areas (one per line)
+                    <label htmlFor="personal-focus-heading" className="block text-xs font-semibold">
+                      Target Areas Category Label
+                    </label>
+                    <input
+                      id="personal-focus-heading"
+                      type="text"
+                      value={draft.personal.careerFocusHeading}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          personal: { ...prev.personal, careerFocusHeading: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="personal-focus" className="block text-xs font-semibold">
+                      Target Areas List (one per line)
                     </label>
                     <textarea
                       id="personal-focus"
-                      rows={5}
+                      rows={4}
                       value={draft.personal.careerFocus.join('\n')}
                       onChange={(e) =>
                         updateDraft((prev) => ({
                           ...prev,
                           personal: {
                             ...prev.personal,
-                            careerFocus: linesToArray(e.target.value),
+                            careerFocus: e.target.value.split('\n'),
                           },
                         }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] p-3 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="personal-tools" className="block text-sm font-semibold">
-                      Software Tools (one per line)
-                    </label>
-                    <textarea
-                      id="personal-tools"
-                      rows={5}
-                      value={draft.personal.softwareTools.join('\n')}
-                      onChange={(e) =>
-                        updateDraft((prev) => ({
-                          ...prev,
-                          personal: {
-                            ...prev.personal,
-                            softwareTools: linesToArray(e.target.value),
-                          },
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] p-3 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="personal-skills" className="block text-sm font-semibold">
-                      Core Competencies (one per line)
-                    </label>
-                    <textarea
-                      id="personal-skills"
-                      rows={5}
-                      value={draft.personal.coreCompetencies.join('\n')}
-                      onChange={(e) =>
-                        updateDraft((prev) => ({
-                          ...prev,
-                          personal: {
-                            ...prev.personal,
-                            coreCompetencies: linesToArray(e.target.value),
-                          },
-                        }))
-                      }
-                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] p-3 text-sm"
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
                     />
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#E6E7D9] space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-display font-bold text-lg text-[#1A1F25]">Languages</h2>
+                {/* Left Card: Hard Skills & Soft Skills */}
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-5 space-y-4">
+                  <div>
+                    <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                      Left Card: Hard Skills &amp; Soft Skills
+                    </h2>
+                    <p className="mt-1 text-xs text-[#47524C]">
+                      Controls the full-height left card. Both right-side cards automatically match
+                      half of this card&apos;s height on desktop.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="skills-cat-label" className="block text-xs font-semibold">
+                        Card Category Label
+                      </label>
+                      <input
+                        id="skills-cat-label"
+                        type="text"
+                        value={draft.personal.skillsCategoryLabel}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            personal: { ...prev.personal, skillsCategoryLabel: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="skills-heading" className="block text-xs font-semibold">
+                        Card Heading
+                      </label>
+                      <input
+                        id="skills-heading"
+                        type="text"
+                        value={draft.personal.skillsHeading}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            personal: { ...prev.personal, skillsHeading: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2.5">
+                      <div>
+                        <label htmlFor="hard-skills-label" className="block text-xs font-semibold">
+                          Sub-Category 1 Title (Hard Skills)
+                        </label>
+                        <input
+                          id="hard-skills-label"
+                          type="text"
+                          value={draft.personal.hardSkillsLabel}
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              personal: { ...prev.personal, hardSkillsLabel: e.target.value },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="hard-skills-list" className="block text-xs font-semibold">
+                          Hard Skills Items (one per line)
+                        </label>
+                        <textarea
+                          id="hard-skills-list"
+                          rows={7}
+                          value={draft.personal.hardSkills.join('\n')}
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              personal: {
+                                ...prev.personal,
+                                hardSkills: e.target.value.split('\n'),
+                              },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <div>
+                        <label htmlFor="soft-skills-label" className="block text-xs font-semibold">
+                          Sub-Category 2 Title (Soft Skills)
+                        </label>
+                        <input
+                          id="soft-skills-label"
+                          type="text"
+                          value={draft.personal.softSkillsLabel}
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              personal: { ...prev.personal, softSkillsLabel: e.target.value },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="soft-skills-list" className="block text-xs font-semibold">
+                          Soft Skills Items (one per line)
+                        </label>
+                        <textarea
+                          id="soft-skills-list"
+                          rows={7}
+                          value={draft.personal.softSkills.join('\n')}
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              personal: {
+                                ...prev.personal,
+                                softSkills: e.target.value.split('\n'),
+                              },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top-Right Card: Languages */}
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                      Top-Right Card: Languages
+                    </h2>
                     <button
                       type="button"
                       onClick={() =>
@@ -1196,22 +1652,60 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                               {
                                 id: `lang-${Date.now()}`,
                                 name: 'New Language',
+                                level: 'Conversational',
                                 context: 'Context of use.',
                               },
                             ],
                           },
                         }))
                       }
-                      className="rounded-full bg-[#DEF4B4] hover:bg-[#BFF16A] text-[#1A1F25] text-xs font-bold px-4 min-h-[40px]"
+                      className="rounded-full bg-[#DEF4B4] hover:bg-[#BFF16A] text-[#1A1F25] text-xs font-bold px-4 min-h-[44px]"
                     >
                       Add Language
                     </button>
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="lang-cat-label" className="block text-xs font-semibold">
+                        Card Category Label
+                      </label>
+                      <input
+                        id="lang-cat-label"
+                        type="text"
+                        value={draft.personal.languagesCategoryLabel}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            personal: { ...prev.personal, languagesCategoryLabel: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="lang-heading" className="block text-xs font-semibold">
+                        Card Heading
+                      </label>
+                      <input
+                        id="lang-heading"
+                        type="text"
+                        value={draft.personal.languagesHeading}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            personal: { ...prev.personal, languagesHeading: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                  </div>
+
                   {draft.personal.languages.map((lang) => (
                     <div
                       key={lang.id}
-                      className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+                      className="rounded-2xl bg-white border border-[#DCDDCC] p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
                     >
                       <div className="sm:col-span-3">
                         <label
@@ -1235,10 +1729,36 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                               },
                             }))
                           }
-                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3 min-h-[44px] text-sm"
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-3 min-h-[44px] text-sm"
                         />
                       </div>
-                      <div className="sm:col-span-7">
+                      <div className="sm:col-span-3">
+                        <label
+                          htmlFor={`lang-level-${lang.id}`}
+                          className="block text-xs font-semibold"
+                        >
+                          Proficiency Level
+                        </label>
+                        <input
+                          id={`lang-level-${lang.id}`}
+                          type="text"
+                          value={lang.level ?? ''}
+                          placeholder="e.g. Native, Fluent"
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              personal: {
+                                ...prev.personal,
+                                languages: prev.personal.languages.map((item) =>
+                                  item.id === lang.id ? { ...item, level: e.target.value } : item,
+                                ),
+                              },
+                            }))
+                          }
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-3 min-h-[44px] text-sm"
+                        />
+                      </div>
+                      <div className="sm:col-span-4">
                         <label
                           htmlFor={`lang-ctx-${lang.id}`}
                           className="block text-xs font-semibold"
@@ -1260,7 +1780,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                               },
                             }))
                           }
-                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3 min-h-[44px] text-sm"
+                          className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-3 min-h-[44px] text-sm"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -1285,6 +1805,72 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                     </div>
                   ))}
                 </div>
+
+                {/* Bottom-Right Card: How I Work With Teams */}
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-5 space-y-4">
+                  <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                    Bottom-Right Card: How I Work With Teams
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="teamwork-cat-label" className="block text-xs font-semibold">
+                        Card Category Label
+                      </label>
+                      <input
+                        id="teamwork-cat-label"
+                        type="text"
+                        value={draft.personal.teamworkCategoryLabel}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            personal: { ...prev.personal, teamworkCategoryLabel: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="teamwork-heading" className="block text-xs font-semibold">
+                        Card Heading
+                      </label>
+                      <input
+                        id="teamwork-heading"
+                        type="text"
+                        value={draft.personal.teamworkHeading}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            personal: { ...prev.personal, teamworkHeading: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="personal-skills" className="block text-xs font-semibold">
+                      Working Principles (one per line; use &quot;Lead Title: details&quot; to bold
+                      the opening phrase)
+                    </label>
+                    <textarea
+                      id="personal-skills"
+                      rows={5}
+                      value={draft.personal.coreCompetencies.join('\n')}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          personal: {
+                            ...prev.personal,
+                            coreCompetencies: e.target.value.split('\n'),
+                          },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1301,6 +1887,66 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                   >
                     Add Education
                   </button>
+                </div>
+
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-5 space-y-4">
+                  <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                    Section Copy
+                  </h2>
+
+                  <div>
+                    <label htmlFor="edu-sec-label" className="block text-xs font-semibold">
+                      Section Label
+                    </label>
+                    <input
+                      id="edu-sec-label"
+                      type="text"
+                      value={draft.education.sectionLabel}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          education: { ...prev.education, sectionLabel: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edu-sec-heading" className="block text-xs font-semibold">
+                      Section Heading (press Enter for manual line breaks)
+                    </label>
+                    <textarea
+                      id="edu-sec-heading"
+                      rows={3}
+                      value={draft.education.heading}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          education: { ...prev.education, heading: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="edu-sec-intro" className="block text-xs font-semibold">
+                      Section Description (press Enter for manual line breaks)
+                    </label>
+                    <textarea
+                      id="edu-sec-intro"
+                      rows={3}
+                      value={draft.education.intro}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          education: { ...prev.education, intro: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                    />
+                  </div>
                 </div>
 
                 {draft.education.items.map((edu, index) => (
@@ -1323,10 +1969,84 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                             },
                           }))
                         }
-                        className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-3 min-h-[38px]"
+                        className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-3 min-h-[44px]"
                       >
                         Delete
                       </button>
+                    </div>
+
+                    <div className="rounded-xl bg-white border border-[#DCDDCC] p-3.5 flex flex-col sm:flex-row sm:items-center gap-3.5">
+                      <div className="w-13 h-13 rounded-xl bg-[#FAF9F2] border border-[#CFD2BF] p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                        {edu.logo?.trim() ? (
+                          <img
+                            src={edu.logo}
+                            alt={`${edu.institution || 'University'} logo preview`}
+                            className="w-full h-full object-contain block"
+                          />
+                        ) : (
+                          <span className="text-[10px] font-bold uppercase text-[#505C55] text-center leading-tight">
+                            No logo
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <label htmlFor={`edu-logo-${edu.id}`} className="block text-xs font-semibold">
+                          University Logo (shown on the left of Institution Name, optional)
+                        </label>
+                        <div className="mt-1 flex flex-wrap sm:flex-nowrap gap-2">
+                          <input
+                            id={`edu-logo-${edu.id}`}
+                            type="text"
+                            value={edu.logo ?? ''}
+                            placeholder="/images/logos/binus.png or upload PNG/WebP"
+                            onChange={(e) =>
+                              updateDraft((prev) => ({
+                                ...prev,
+                                education: {
+                                  ...prev.education,
+                                  items: prev.education.items.map((item) =>
+                                    item.id === edu.id ? { ...item, logo: e.target.value } : item,
+                                  ),
+                                },
+                              }))
+                            }
+                            className="flex-1 min-w-[180px] rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-3.5 min-h-[44px] text-sm"
+                          />
+                          <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[44px] text-xs font-bold text-[#1A1F25] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[#476208]">
+                            <span>
+                              {uploadingField === `edu-logo:${edu.id}` ? 'Loading...' : 'Upload'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="sr-only"
+                              onChange={(e) => {
+                                void handleUploadPhoto(`edu-logo:${edu.id}`, e.target.files?.[0]);
+                                e.currentTarget.value = '';
+                              }}
+                            />
+                          </label>
+                          {edu.logo?.trim() && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateDraft((prev) => ({
+                                  ...prev,
+                                  education: {
+                                    ...prev.education,
+                                    items: prev.education.items.map((item) =>
+                                      item.id === edu.id ? { ...item, logo: '' } : item,
+                                    ),
+                                  },
+                                }))
+                              }
+                              className="rounded-xl border border-[#CFD2BF] bg-white hover:bg-[#ECECE0] px-3.5 min-h-[44px] text-xs font-bold text-[#1A1F25]"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1517,50 +2237,49 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                     Section Copy &amp; Group Labels
                   </h2>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label htmlFor="exp-sec-label" className="block text-xs font-semibold">
-                        Section Label
-                      </label>
-                      <input
-                        id="exp-sec-label"
-                        type="text"
-                        value={draft.experience.sectionLabel}
-                        onChange={(e) =>
-                          updateDraft((prev) => ({
-                            ...prev,
-                            experience: { ...prev.experience, sectionLabel: e.target.value },
-                          }))
-                        }
-                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="exp-sec-heading" className="block text-xs font-semibold">
-                        Section Heading
-                      </label>
-                      <input
-                        id="exp-sec-heading"
-                        type="text"
-                        value={draft.experience.heading}
-                        onChange={(e) =>
-                          updateDraft((prev) => ({
-                            ...prev,
-                            experience: { ...prev.experience, heading: e.target.value },
-                          }))
-                        }
-                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
-                      />
-                    </div>
+                  <div>
+                    <label htmlFor="exp-sec-label" className="block text-xs font-semibold">
+                      Section Label
+                    </label>
+                    <input
+                      id="exp-sec-label"
+                      type="text"
+                      value={draft.experience.sectionLabel}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          experience: { ...prev.experience, sectionLabel: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="exp-sec-heading" className="block text-xs font-semibold">
+                      Section Heading (press Enter for manual line breaks)
+                    </label>
+                    <textarea
+                      id="exp-sec-heading"
+                      rows={3}
+                      value={draft.experience.heading}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          experience: { ...prev.experience, heading: e.target.value },
+                        }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
+                    />
                   </div>
 
                   <div>
                     <label htmlFor="exp-sec-intro" className="block text-xs font-semibold">
-                      Section Intro
+                      Section Description (press Enter for manual line breaks)
                     </label>
                     <textarea
                       id="exp-sec-intro"
-                      rows={2}
+                      rows={3}
                       value={draft.experience.intro}
                       onChange={(e) =>
                         updateDraft((prev) => ({
@@ -1592,7 +2311,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                   </div>
 
                   <div className="pt-3 border-t border-[#DCDDCC] space-y-3">
-                    <label className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#1A1F25]">
+                    <label className="inline-flex items-center gap-2.5 min-h-[44px] text-sm font-semibold text-[#1A1F25]">
                       <input
                         type="checkbox"
                         checked={draft.experience.progressionEnabled}
@@ -1734,7 +2453,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                             type="text"
                             value={category}
                             onChange={(e) => handleRenameExperienceCategory(idx, e.target.value)}
-                            className="flex-1 min-w-[180px] rounded-lg border border-[#CFD2BF] bg-[#FAF9F2] px-3 min-h-[40px] text-sm font-semibold text-[#1A1F25]"
+                            className="flex-1 min-w-[180px] rounded-lg border border-[#CFD2BF] bg-[#FAF9F2] px-3 min-h-[44px] text-sm font-semibold text-[#1A1F25]"
                           />
                           <span className="rounded-full bg-[#ECECE0] px-3 py-1 text-xs font-bold text-[#47524C] whitespace-nowrap">
                             {roleCount} {roleCount === 1 ? 'role' : 'roles'}
@@ -1743,7 +2462,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                             type="button"
                             disabled={draft.experience.categories.length <= 1}
                             onClick={() => handleDeleteExperienceCategory(idx)}
-                            className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] disabled:opacity-40 text-xs font-bold px-3 min-h-[40px]"
+                            className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] disabled:opacity-40 text-xs font-bold px-3 min-h-[44px]"
                           >
                             Delete
                           </button>
@@ -1768,7 +2487,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                     <div className="space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                         <div
-                          role="tablist"
+                          role="group"
                           aria-label="Filter experience roles in CMS by category"
                           className="flex flex-wrap gap-2"
                         >
@@ -1783,10 +2502,9 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                               <button
                                 key={option}
                                 type="button"
-                                role="tab"
-                                aria-selected={isSelected}
+                                aria-pressed={isSelected}
                                 onClick={() => setExpCategoryFilter(option)}
-                                className={`inline-flex items-center gap-2 rounded-full px-4 min-h-[42px] text-xs sm:text-sm font-semibold border transition-colors ${
+                                className={`inline-flex items-center gap-2 rounded-full px-4 min-h-[44px] text-xs sm:text-sm font-semibold border transition-colors ${
                                   isSelected
                                     ? 'bg-[#16241C] text-[#F5F5EB] border-[#16241C]'
                                     : 'bg-[#FAF9F2] text-[#1A1F25] border-[#CFD2BF] hover:bg-[#ECECE0]'
@@ -1837,7 +2555,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                                 Role #{index + 1} · {exp.category}
                               </span>
                               <div className="flex items-center gap-3">
-                                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1A1F25]">
+                                <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-semibold text-[#1A1F25]">
                                   <input
                                     type="checkbox"
                                     checked={exp.featured}
@@ -1871,7 +2589,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                                       },
                                     }))
                                   }
-                                  className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-3 min-h-[38px]"
+                                  className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-3 min-h-[44px]"
                                 >
                                   Delete
                                 </button>
@@ -2108,31 +2826,55 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-4">
-                  <div>
-                    <label htmlFor="gal-sec-label" className="block text-xs font-semibold">
-                      Section Label
-                    </label>
-                    <input
-                      id="gal-sec-label"
-                      type="text"
-                      value={draft.gallery.sectionLabel}
-                      onChange={(e) =>
-                        updateDraft((prev) => ({
-                          ...prev,
-                          gallery: { ...prev.gallery, sectionLabel: e.target.value },
-                        }))
-                      }
-                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
-                    />
+                <div className="rounded-2xl bg-[#F5F5EB] border border-[#DCDDCC] p-5 space-y-4">
+                  <h2 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                    Section Copy
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label htmlFor="gal-sec-label" className="block text-xs font-semibold">
+                        Section Label
+                      </label>
+                      <input
+                        id="gal-sec-label"
+                        type="text"
+                        value={draft.gallery.sectionLabel}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            gallery: { ...prev.gallery, sectionLabel: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="gal-cta-label" className="block text-xs font-semibold">
+                        Preview Button Label
+                      </label>
+                      <input
+                        id="gal-cta-label"
+                        type="text"
+                        value={draft.gallery.ctaLabel}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            gallery: { ...prev.gallery, ctaLabel: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      />
+                    </div>
                   </div>
+
                   <div>
                     <label htmlFor="gal-sec-heading" className="block text-xs font-semibold">
-                      Section Heading
+                      Section Heading (press Enter for manual line breaks)
                     </label>
-                    <input
+                    <textarea
                       id="gal-sec-heading"
-                      type="text"
+                      rows={2}
                       value={draft.gallery.heading}
                       onChange={(e) =>
                         updateDraft((prev) => ({
@@ -2140,24 +2882,25 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                           gallery: { ...prev.gallery, heading: e.target.value },
                         }))
                       }
-                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
                     />
                   </div>
+
                   <div>
-                    <label htmlFor="gal-cta-label" className="block text-xs font-semibold">
-                      Preview Button Label
+                    <label htmlFor="gal-sec-intro" className="block text-xs font-semibold">
+                      Section Description (press Enter for manual line breaks)
                     </label>
-                    <input
-                      id="gal-cta-label"
-                      type="text"
-                      value={draft.gallery.ctaLabel}
+                    <textarea
+                      id="gal-sec-intro"
+                      rows={3}
+                      value={draft.gallery.intro}
                       onChange={(e) =>
                         updateDraft((prev) => ({
                           ...prev,
-                          gallery: { ...prev.gallery, ctaLabel: e.target.value },
+                          gallery: { ...prev.gallery, intro: e.target.value },
                         }))
                       }
-                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm"
+                      className="mt-1 w-full rounded-xl border border-[#CFD2BF] bg-white p-3 text-sm"
                     />
                   </div>
                 </div>
@@ -2181,7 +2924,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                             type="button"
                             disabled={index === 0}
                             onClick={() => handleMoveGalleryItem(index, -1)}
-                            className="rounded-lg border border-[#CFD2BF] bg-white hover:bg-[#ECECE0] disabled:opacity-45 text-xs font-bold px-3 min-h-[38px]"
+                            className="rounded-lg border border-[#CFD2BF] bg-white hover:bg-[#ECECE0] disabled:opacity-45 text-xs font-bold px-3 min-h-[44px]"
                           >
                             Move Up
                           </button>
@@ -2189,7 +2932,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                             type="button"
                             disabled={index === draft.gallery.items.length - 1}
                             onClick={() => handleMoveGalleryItem(index, 1)}
-                            className="rounded-lg border border-[#CFD2BF] bg-white hover:bg-[#ECECE0] disabled:opacity-45 text-xs font-bold px-3 min-h-[38px]"
+                            className="rounded-lg border border-[#CFD2BF] bg-white hover:bg-[#ECECE0] disabled:opacity-45 text-xs font-bold px-3 min-h-[44px]"
                           >
                             Move Down
                           </button>
@@ -2204,38 +2947,36 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                                 },
                               }))
                             }
-                            className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-3 min-h-[38px]"
+                            className="rounded-lg border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-3 min-h-[44px]"
                           >
                             Delete
                           </button>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-                        <div className="sm:col-span-3">
-                          {item.image.trim() ? (
-                            <div className="overflow-hidden rounded-2xl bg-[#1C3325] aspect-[9/14] max-w-[140px]">
-                              <img
-                                src={item.image}
-                                alt={item.alt || item.title || `Gallery slide ${index + 1}`}
-                                width={280}
-                                height={440}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          ) : (
-                            <div className="rounded-2xl border-2 border-dashed border-[#C7CBB7] bg-[#ECECE0] aspect-[9/14] max-w-[140px] flex flex-col items-center justify-center p-3 text-center">
-                              <span className="text-xs font-display font-bold text-[#47524C]">
-                                No photo yet
-                              </span>
-                              <span className="mt-1 text-[11px] text-[#505C55]">
-                                Upload or paste URL
-                              </span>
-                            </div>
-                          )}
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <div className="lg:col-span-5">
+                          <GalleryFocusPicker
+                            slideId={item.id}
+                            image={item.image}
+                            alt={item.alt || item.title || `Gallery slide ${index + 1}`}
+                            focusX={item.focusX ?? 50}
+                            focusY={item.focusY ?? 50}
+                            onChange={(nextX, nextY) =>
+                              updateDraft((prev) => ({
+                                ...prev,
+                                gallery: {
+                                  ...prev.gallery,
+                                  items: prev.gallery.items.map((g) =>
+                                    g.id === item.id ? { ...g, focusX: nextX, focusY: nextY } : g,
+                                  ),
+                                },
+                              }))
+                            }
+                          />
                         </div>
 
-                        <div className="sm:col-span-9 space-y-3">
+                        <div className="lg:col-span-7 space-y-3">
                           <div>
                             <label
                               htmlFor={`gal-img-${item.id}`}
@@ -2262,7 +3003,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                                 }
                                 className="flex-1 rounded-xl border border-[#CFD2BF] bg-white px-3.5 min-h-[44px] text-sm placeholder:text-[#66706A]"
                               />
-                              <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[44px] text-xs font-bold text-[#1A1F25]">
+                              <label className="inline-flex items-center justify-center rounded-xl bg-[#ECECE0] hover:bg-[#DFE0D0] px-4 min-h-[44px] text-xs font-bold text-[#1A1F25] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[#476208]">
                                 <span>
                                   {uploadingField === item.id ? 'Loading...' : 'Upload'}
                                 </span>
@@ -2270,9 +3011,10 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                                   type="file"
                                   accept="image/jpeg,image/png,image/webp"
                                   className="sr-only"
-                                  onChange={(e) =>
-                                    void handleUploadPhoto(item.id, e.target.files?.[0])
-                                  }
+                                  onChange={(e) => {
+                                    void handleUploadPhoto(item.id, e.target.files?.[0]);
+                                    e.currentTarget.value = '';
+                                  }}
                                 />
                               </label>
                             </div>
@@ -2338,7 +3080,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                               htmlFor={`gal-desc-${item.id}`}
                               className="block text-xs font-semibold"
                             >
-                              Full Description (Gallery card shows 3-line preview with ...; full text appears in View Full Photo)
+                              Full Description (Gallery card shows 2-line preview; full text and uncropped photo appear in View Full Photo)
                             </label>
                             <textarea
                               id={`gal-desc-${item.id}`}
@@ -2508,9 +3250,27 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                       className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
                     />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
+                    <label htmlFor="c-linkedin-handle" className="block text-sm font-semibold">
+                      LinkedIn Username / Handle
+                    </label>
+                    <input
+                      id="c-linkedin-handle"
+                      type="text"
+                      value={draft.contact.linkedinHandle}
+                      onChange={(e) =>
+                        updateDraft((prev) => ({
+                          ...prev,
+                          contact: { ...prev.contact, linkedinHandle: e.target.value },
+                        }))
+                      }
+                      placeholder="mahlizalahwa"
+                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
+                    />
+                  </div>
+                  <div>
                     <label htmlFor="c-linkedin" className="block text-sm font-semibold">
-                      LinkedIn Profile URL (optional, hidden on site while blank)
+                      LinkedIn Profile URL
                     </label>
                     <input
                       id="c-linkedin"
@@ -2522,7 +3282,7 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                           contact: { ...prev.contact, linkedinUrl: e.target.value },
                         }))
                       }
-                      placeholder="https://www.linkedin.com/in/your-profile"
+                      placeholder="https://www.linkedin.com/in/mahlizalahwa"
                       className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] bg-[#FAF9F2] px-4 min-h-[46px] text-sm"
                     />
                   </div>
@@ -2591,7 +3351,10 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                       type="file"
                       accept="application/json"
                       className="sr-only"
-                      onChange={(e) => void handleImportJson(e.target.files?.[0])}
+                      onChange={(e) => {
+                        void handleImportJson(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
                     />
                     <button
                       type="button"
@@ -2620,21 +3383,48 @@ export function CmsAdmin({ onExit }: CmsAdminProps) {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await restoreFactoryDefault();
-                      setFeedback({
-                        kind: res.ok ? 'success' : 'error',
-                        text: res.ok
-                          ? 'Restored original portfolio content defaults.'
-                          : res.message,
-                      });
-                    }}
-                    className="rounded-full border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-5 min-h-[44px]"
-                  >
-                    Restore Original Defaults
-                  </button>
+                  {confirmRestore ? (
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#9E2A2B] bg-[#FFF5F5] px-4 py-2">
+                      <span className="text-xs font-semibold text-[#9E2A2B]">
+                        Replace all edits with original defaults?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setConfirmRestore(false);
+                          const res = await restoreFactoryDefault();
+                          if (res.unauthorized) {
+                            setPasscodeError(res.message);
+                            return;
+                          }
+                          setFeedback({
+                            kind: res.ok ? 'success' : 'error',
+                            text: res.ok
+                              ? 'Restored original portfolio content defaults.'
+                              : res.message,
+                          });
+                        }}
+                        className="rounded-full bg-[#9E2A2B] hover:bg-[#7E2021] text-white text-xs font-bold px-4 min-h-[44px]"
+                      >
+                        Confirm Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRestore(false)}
+                        className="rounded-full border border-[#CFD2BF] bg-white hover:bg-[#F5F5EB] text-[#1A1F25] text-xs font-bold px-4 min-h-[44px]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRestore(true)}
+                      className="rounded-full border border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FFF5F5] text-xs font-bold px-5 min-h-[44px]"
+                    >
+                      Restore Original Defaults
+                    </button>
+                  )}
                 </div>
               </div>
             )}

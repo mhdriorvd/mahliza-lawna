@@ -33,6 +33,21 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
     return initial;
   });
 
+  // Expand newly loaded featured roles without overwriting manual collapse choices.
+  useEffect(() => {
+    setExpandedIds((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const item of experience.items) {
+        if (item.featured && !(item.id in next)) {
+          next[item.id] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [experience.items]);
+
   // Build filter tabs dynamically from CMS categories (plus any extra category present on items).
   const filterOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -150,36 +165,46 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
     const container = listRef.current;
     if (!container) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) return;
+    const mm = gsap.matchMedia();
 
-    const cards = container.querySelectorAll('.exp-motion-entry');
-    if (cards.length === 0) return;
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const cards = container.querySelectorAll('.exp-motion-entry');
+      if (cards.length === 0) return;
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        cards,
-        { y: 34, opacity: 0, scale: 0.985 },
-        {
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.65,
-          stagger: 0.09,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: container,
-            start: 'top 86%',
-            once: true,
+      const ctx = gsap.context(() => {
+        const rect = container.getBoundingClientRect();
+        const alreadyInView = rect.top < window.innerHeight * 0.9;
+
+        gsap.fromTo(
+          cards,
+          { y: 28, opacity: 0, scale: 0.985 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.58,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            ...(alreadyInView
+              ? {}
+              : {
+                  scrollTrigger: {
+                    trigger: container,
+                    start: 'top 86%',
+                    once: true,
+                  },
+                }),
           },
-        },
-      );
-    }, container);
+        );
+      }, container);
 
-    ScrollTrigger.refresh();
-    return () => ctx.revert();
-  }, [activeFilter, experience.items.length]);
+      ScrollTrigger.refresh();
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
+  }, [activeFilter, experience.items]);
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -288,24 +313,23 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
   return (
     <section id="experience" ref={sectionRef} className="bg-[#F5F5EB] py-16 sm:py-22 lg:py-28">
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="exp-header-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[#476208]">
-              03 / {experience.sectionLabel}
-            </p>
-            <h2 className="exp-header-reveal mt-3 font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[#1A1F25]">
+        <p className="exp-header-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[#476208]">
+          03 / {experience.sectionLabel}
+        </p>
+        <div className="mt-3 flex flex-col items-center gap-6">
+          <div className="mx-auto max-w-4xl text-center">
+            <h2 className="exp-header-reveal whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[#1A1F25]">
               {experience.heading}
             </h2>
-            <p className="exp-header-reveal mt-4 text-[15.5px] leading-[1.7] text-[#47524C]">
+            <p className="exp-header-reveal mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[#47524C] text-justify [text-align-last:center]">
               {experience.intro}
             </p>
           </div>
 
-          {/* Interactive role category filters driven dynamically by CMS categories */}
           <div
-            role="tablist"
+            role="group"
             aria-label="Filter experience by category"
-            className="exp-header-reveal flex flex-wrap gap-2"
+            className="exp-header-reveal flex flex-wrap justify-center gap-2"
           >
             {filterOptions.map((option) => {
               const isSelected = activeFilter === option;
@@ -313,8 +337,7 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
                 <button
                   key={option}
                   type="button"
-                  role="tab"
-                  aria-selected={isSelected}
+                  aria-pressed={isSelected}
                   onClick={() => setActiveFilter(option)}
                   className={`inline-flex items-center gap-2 rounded-full px-4 sm:px-5 min-h-[44px] text-sm font-semibold border transition-colors ${
                     isSelected

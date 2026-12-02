@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { PortfolioContent } from '../types/cms';
+import { sanitizeEmail, sanitizeHttpUrl, sanitizeWhatsappDigits } from '../utils/url';
 import {
   ArrowUpRightIcon,
   CheckIcon,
   DocumentIcon,
   MailIcon,
-  MapPinIcon,
   PhoneIcon,
 } from './Icons';
 
@@ -73,13 +73,20 @@ export function ContactSection({
     return () => mm.revert();
   }, []);
 
+  const safeEmail = sanitizeEmail(contact.email);
+  const safeWhatsapp = sanitizeWhatsappDigits(contact.whatsappNumber);
+  const safeCvUrl = sanitizeHttpUrl(cvDriveUrl);
+  const safeInstagramUrl = sanitizeHttpUrl(contact.instagramUrl);
+  const safeLinkedinUrl = sanitizeHttpUrl(contact.linkedinUrl);
+
   const handleCopyEmail = async () => {
+    if (!safeEmail) return;
     try {
-      await navigator.clipboard.writeText(contact.email);
+      await navigator.clipboard.writeText(safeEmail);
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2400);
     } catch {
-      window.location.href = `mailto:${contact.email}`;
+      window.location.href = `mailto:${safeEmail}`;
     }
   };
 
@@ -109,14 +116,22 @@ export function ContactSection({
 
     const body = buildFormattedText();
     if (channel === 'whatsapp') {
-      const url = `https://wa.me/${contact.whatsappNumber}?text=${encodeURIComponent(body)}`;
+      if (!safeWhatsapp) {
+        setSubmittedNotice('WhatsApp number is not configured yet. Please use Email instead.');
+        return;
+      }
+      const url = `https://wa.me/${safeWhatsapp}?text=${encodeURIComponent(body)}`;
       window.open(url, '_blank', 'noopener,noreferrer');
       setSubmittedNotice('Opened WhatsApp with your formatted message ready to send.');
     } else {
+      if (!safeEmail) {
+        setSubmittedNotice('Email address is not configured yet. Please use WhatsApp instead.');
+        return;
+      }
       const subject = roleTopic.trim()
         ? `Hiring Inquiry: ${roleTopic.trim()}`
         : `Full-Time Role Inquiry for ${fullName}`;
-      window.location.href = `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = `mailto:${safeEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       setSubmittedNotice('Opened your email app with your formatted message.');
     }
   };
@@ -133,7 +148,7 @@ export function ContactSection({
     }
   };
 
-  const hasCvUrl = Boolean(cvDriveUrl.trim());
+  const hasCvUrl = Boolean(safeCvUrl);
 
   return (
     <section
@@ -173,11 +188,10 @@ export function ContactSection({
               {contact.intro}
             </p>
 
-            {/* Direct CV access button */}
             <div className="contact-reveal mt-7">
               {hasCvUrl ? (
                 <a
-                  href={cvDriveUrl}
+                  href={safeCvUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] active:scale-[0.98] text-[#1A1F25] font-display font-bold text-sm px-6 min-h-[50px] transition-all"
@@ -199,94 +213,110 @@ export function ContactSection({
             </div>
 
             <div className="contact-reveal mt-9 space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1E3127] border border-[#2C4437] p-4">
-                <a
-                  href={`mailto:${contact.email}`}
-                  className="flex items-center gap-3.5 min-h-[44px] text-[#F5F5EB] hover:text-[#BFF16A] transition-colors"
-                >
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#273E32] text-[#BFF16A] shrink-0">
-                    <MailIcon className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <span className="block text-xs text-[#C8D4CC]">Email</span>
-                    <span className="font-semibold text-sm sm:text-base break-all">
-                      {contact.email}
+              {safeEmail && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1E3127] border border-[#2C4437] p-4">
+                  <a
+                    href={`mailto:${safeEmail}`}
+                    className="flex items-center gap-3.5 min-h-[44px] text-[#F5F5EB] hover:text-[#BFF16A] transition-colors"
+                  >
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#273E32] text-[#BFF16A] shrink-0">
+                      <MailIcon className="w-5 h-5" />
                     </span>
-                  </div>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyEmail()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#273E32] hover:bg-[#324F40] text-[#F5F5EB] text-xs font-semibold px-4 min-h-[44px] transition-colors"
-                >
-                  {copiedEmail ? (
-                    <>
-                      <CheckIcon className="w-4 h-4 text-[#BFF16A]" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <span>Copy email</span>
-                  )}
-                </button>
-              </div>
-
-              <a
-                href={`https://wa.me/${contact.whatsappNumber}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
-              >
-                <div className="flex items-center gap-3.5">
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#273E32] text-[#BFF16A] shrink-0">
-                    <PhoneIcon className="w-5 h-5" />
-                  </span>
-                  <div>
-                    <span className="block text-xs text-[#C8D4CC]">WhatsApp / Phone</span>
-                    <span className="font-semibold text-sm sm:text-base">
-                      {contact.phoneDisplay}
-                    </span>
-                  </div>
+                    <div>
+                      <span className="block text-xs text-[#C8D4CC]">Email</span>
+                      <span className="font-semibold text-sm sm:text-base break-all">
+                        {safeEmail}
+                      </span>
+                    </div>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyEmail()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#273E32] hover:bg-[#324F40] text-[#F5F5EB] text-xs font-semibold px-4 min-h-[44px] transition-colors"
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <CheckIcon className="w-4 h-4 text-[#BFF16A]" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <span>Copy email</span>
+                    )}
+                  </button>
                 </div>
-                <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
-              </a>
+              )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {safeWhatsapp && (
                 <a
-                  href={contact.instagramUrl}
+                  href={`https://wa.me/${safeWhatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
                 >
-                  <div>
-                    <span className="block text-xs text-[#C8D4CC]">Instagram</span>
-                    <span className="font-semibold text-sm">{contact.instagramHandle}</span>
-                  </div>
-                  <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
-                </a>
-
-                <div className="flex items-center gap-3 rounded-2xl bg-[#1E3127] border border-[#2C4437] p-4 text-[#F5F5EB]">
-                  <MapPinIcon className="w-5 h-5 text-[#BFF16A] shrink-0" />
-                  <div>
-                    <span className="block text-xs text-[#C8D4CC]">Based in</span>
-                    <span className="font-semibold text-sm">{contact.location}</span>
-                  </div>
-                </div>
-              </div>
-
-              {contact.linkedinUrl.trim() && (
-                <a
-                  href={contact.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
-                >
-                  <div>
-                    <span className="block text-xs text-[#C8D4CC]">LinkedIn</span>
-                    <span className="font-semibold text-sm">View LinkedIn Profile</span>
+                  <div className="flex items-center gap-3.5">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#273E32] text-[#BFF16A] shrink-0">
+                      <PhoneIcon className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <span className="block text-xs text-[#C8D4CC]">WhatsApp / Phone</span>
+                      <span className="font-semibold text-sm sm:text-base">
+                        {contact.phoneDisplay}
+                      </span>
+                    </div>
                   </div>
                   <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
                 </a>
               )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {safeInstagramUrl && (
+                  <a
+                    href={safeInstagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
+                  >
+                    <div>
+                      <span className="block text-xs text-[#C8D4CC]">Instagram</span>
+                      <span className="font-semibold text-sm">{contact.instagramHandle}</span>
+                    </div>
+                    <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                  </a>
+                )}
+
+                {safeLinkedinUrl ? (
+                  <a
+                    href={safeLinkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
+                  >
+                    <div>
+                      <span className="block text-xs text-[#C8D4CC]">LinkedIn</span>
+                      <span className="font-semibold text-sm">
+                        {contact.linkedinHandle.trim() || 'mahlizalahwa'}
+                      </span>
+                    </div>
+                    <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    title="Tambahkan LinkedIn Profile URL di CMS"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] border border-[#2C4437] p-4 text-left text-[#F5F5EB] cursor-default"
+                  >
+                    <div>
+                      <span className="block text-xs text-[#C8D4CC]">LinkedIn</span>
+                      <span className="font-semibold text-sm">
+                        {contact.linkedinHandle.trim() || 'mahlizalahwa'}
+                      </span>
+                    </div>
+                    <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -421,7 +451,7 @@ export function ContactSection({
                 <button
                   type="button"
                   onClick={() => void handleCopyFormattedMessage()}
-                  className="text-xs font-semibold text-[#476208] hover:text-[#1A1F25] underline underline-offset-4 py-2"
+                  className="inline-flex items-center min-h-[44px] text-xs font-semibold text-[#476208] hover:text-[#1A1F25] underline underline-offset-4 px-1"
                 >
                   {copiedMessage ? 'Formatted message copied' : 'Copy formatted message instead'}
                 </button>

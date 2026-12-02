@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CmsAdmin } from './components/CmsAdmin';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ContactSection } from './components/ContactSection';
 import { CvModal } from './components/CvModal';
 import { EducationSection } from './components/EducationSection';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
 import { GallerySection } from './components/GallerySection';
@@ -12,10 +12,31 @@ import { PersonalSection } from './components/PersonalSection';
 import { CmsProvider, useCms } from './context/CmsContext';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 
+const CmsAdmin = lazy(() =>
+  import('./components/CmsAdmin').then((module) => ({ default: module.CmsAdmin })),
+);
+
 const SECTION_IDS = ['home', 'personal', 'education', 'experience', 'gallery', 'contact'] as const;
 
 function isAdminLocation(): boolean {
-  return window.location.pathname === '/admin' || window.location.hash === '#/admin';
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  return normalizedPath === '/admin' || window.location.hash === '#/admin';
+}
+
+function FullPageLoader({ message }: { message: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-screen bg-[#F5F5EB] text-[#1A1F25] flex flex-col items-center justify-center p-6 text-center"
+    >
+      <div
+        className="w-10 h-10 rounded-full border-[3px] border-[#D8DAC8] border-t-[#476208] animate-spin"
+        aria-hidden="true"
+      />
+      <p className="mt-4 font-display font-bold text-base text-[#1A1F25]">{message}</p>
+    </div>
+  );
 }
 
 function PortfolioApp() {
@@ -39,25 +60,60 @@ function PortfolioApp() {
   useEffect(() => {
     if (isAdminRoute || status === 'loading') return;
 
-    const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
-    if (elements.length === 0) return;
+    let rafId = 0;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id);
+    const updateActiveSection = () => {
+      rafId = 0;
+      const elements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
+        (el): el is HTMLElement => Boolean(el),
+      );
+      if (elements.length === 0) return;
+
+      const docEl = document.documentElement;
+      const atBottom =
+        window.innerHeight + window.scrollY >= docEl.scrollHeight - 24 && window.scrollY > 0;
+      if (atBottom) {
+        const lastId = elements[elements.length - 1].id;
+        setActiveSection((prev) => (prev === lastId ? prev : lastId));
+        return;
+      }
+
+      if (window.scrollY <= 16) {
+        const firstId = elements[0].id;
+        setActiveSection((prev) => (prev === firstId ? prev : firstId));
+        return;
+      }
+
+      const anchorY = Math.min(260, Math.max(120, window.innerHeight * 0.32));
+      let currentId = elements[0].id;
+
+      for (const el of elements) {
+        if (el.getBoundingClientRect().top <= anchorY) {
+          currentId = el.id;
+        } else {
+          break;
         }
-      },
-      { rootMargin: '-32% 0px -48% 0px', threshold: [0.1, 0.3, 0.55] },
-    );
+      }
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      setActiveSection((prev) => (prev === currentId ? prev : currentId));
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
   }, [isAdminRoute, status]);
 
   const openAdmin = useCallback(() => {
@@ -72,25 +128,19 @@ function PortfolioApp() {
     window.scrollTo(0, 0);
   }, []);
 
-  if (isAdminRoute) {
-    return <CmsAdmin onExit={exitAdmin} />;
-  }
-
   if (status === 'loading') {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="min-h-screen bg-[#F5F5EB] text-[#1A1F25] flex flex-col items-center justify-center p-6 text-center"
-      >
-        <div
-          className="w-10 h-10 rounded-full border-[3px] border-[#D8DAC8] border-t-[#6E9210] animate-spin"
-          aria-hidden="true"
-        />
-        <p className="mt-4 font-display font-bold text-base text-[#1A1F25]">
-          Loading portfolio content...
-        </p>
-      </div>
+      <FullPageLoader
+        message={isAdminRoute ? 'Loading portfolio CMS...' : 'Loading portfolio content...'}
+      />
+    );
+  }
+
+  if (isAdminRoute) {
+    return (
+      <Suspense fallback={<FullPageLoader message="Loading CMS editor..." />}>
+        <CmsAdmin onExit={exitAdmin} />
+      </Suspense>
     );
   }
 
@@ -111,7 +161,7 @@ function PortfolioApp() {
           <button
             type="button"
             onClick={() => void reloadContent()}
-            className="underline underline-offset-4 font-bold ml-2"
+            className="inline-flex items-center min-h-[44px] underline underline-offset-4 font-bold ml-2 px-2"
           >
             Retry
           </button>
@@ -159,6 +209,7 @@ function PortfolioApp() {
       <Footer
         fullName={content.meta.fullName}
         credentials={content.meta.credentials}
+        showAdminLink={content.meta.showFooterAdminLink}
         onNavigate={scrollToTarget}
         onOpenAdmin={openAdmin}
       />
@@ -177,9 +228,11 @@ function PortfolioApp() {
 
 export function App() {
   return (
-    <CmsProvider>
-      <PortfolioApp />
-    </CmsProvider>
+    <ErrorBoundary>
+      <CmsProvider>
+        <PortfolioApp />
+      </CmsProvider>
+    </ErrorBoundary>
   );
 }
 

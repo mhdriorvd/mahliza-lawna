@@ -1,6 +1,10 @@
 {
   "meta": {
-    "siteTitle": "Mahliza Lawna Sembiring | Portfolio",
+    "siteTitle": "Mahliza Lawna Sembiring | Operations, Management & Client Relations Portfolio",
+    "siteDescription": "Portfolio of Mahliza Lawna Sembiring, A.Md. Par, Management student at Binus University, Universitas Sumatera Utara graduate (GPA 3.81), and International Tour Leader across Malaysia, Singapore, and Thailand.",
+    "ogImage": "/images/mahliza-hero.jpg",
+    "siteUrl": "",
+    "showFooterAdminLink": false,
     "availabilityLabel": "Open for Full-Time Roles",
     "fullName": "Mahliza Lawna Sembiring",
     "credentials": "A.Md. Par",
@@ -15,22 +19,22 @@
     "lastName": "LAWNA",
     "intro": "Universitas Sumatera Utara graduate (GPA 3.81), Management undergraduate at Binus University, and international tour leader bringing structured operations, vendor coordination, and trilingual communication to full-time roles.",
     "primaryCtaLabel": "PERSONAL INFORMATION",
-    "heroImage": "/images/bg1-1796130064084.jpg",
+    "heroImage": "/images/mahliza-hero.jpg",
     "heroImageAlt": "Mahliza Lawna Sembiring wearing graduation regalia and Universitas Sumatera Utara Faculty of Vocational Studies sash outdoors",
     "cards": [
       {
         "id": "card-education",
-        "icon": "briefcase",
+        "icon": "graduation",
         "title": "USU Graduate & Binus Management",
         "description": "Diploma III Travel Industry (GPA 3.81) and S1 Management student preparing for broader business roles.",
-        "targetSection": "#personal"
+        "targetSection": "#education"
       },
       {
         "id": "card-experience",
         "icon": "compass",
         "title": "International Tour & Operations",
         "description": "Led 3-country trips across Malaysia, Singapore, and Thailand alongside marketing and event ops.",
-        "targetSection": "#contact"
+        "targetSection": "#experience"
       }
     ]
   },
@@ -44,44 +48,64 @@
     ],
     "aboutImage": "/images/mahliza-about.jpg",
     "aboutImageAlt": "Mahliza Lawna Sembiring smiling outdoors while holding her Universitas Sumatera Utara diploma folder",
+    "careerFocusHeading": "Full-Time Target Areas",
     "careerFocus": [
       "Business Operations & Coordination",
       "Client & Guest Relations",
       "Digital Marketing & Content Support",
       "Administration & Event Management"
     ],
+    "skillsCategoryLabel": "Skills & Capabilities",
+    "skillsHeading": "Hard Skills & Soft Skills",
+    "hardSkillsLabel": "Hard Skills",
+    "hardSkills": [
+      "Microsoft Office",
+      "Microsoft Word",
+      "Microsoft PowerPoint",
+      "Google Workspace",
+      "Vendor & Logistics Coordination",
+      "Participant Data & Documentation",
+      "Itinerary & Event Operations",
+      "Promotional Flyers & Video Recaps"
+    ],
+    "softSkillsLabel": "Soft Skills",
+    "softSkills": [
+      "Leadership",
+      "Team Collaboration",
+      "Professional Communication",
+      "Time Discipline",
+      "Public Speaking",
+      "Guest Service & Reception"
+    ],
+    "languagesCategoryLabel": "Multilingual Advantage",
+    "languagesHeading": "Three Working Languages",
     "languages": [
       {
         "id": "lang-id",
         "name": "Indonesian",
+        "level": "Native",
         "context": "Primary working language for corporate, vendor, and administrative communication."
       },
       {
         "id": "lang-en",
         "name": "English",
+        "level": "Working Proficiency",
         "context": "Used for international guest coordination, registration, and cross-border operations."
       },
       {
         "id": "lang-ar",
         "name": "Arabic",
+        "level": "Conversational",
         "context": "Additional language capability supporting multilingual client service and hospitality."
       }
     ],
-    "softwareTools": [
-      "Microsoft Office",
-      "Microsoft Word",
-      "Microsoft PowerPoint",
-      "Google Workspace"
-    ],
+    "teamworkCategoryLabel": "Work Style",
+    "teamworkHeading": "How I Work With Teams",
     "coreCompetencies": [
-      "Leadership",
-      "Team Collaboration",
-      "Professional Communication",
-      "Time Discipline",
-      "Vendor & Logistics Coordination",
-      "Participant Data & Documentation",
-      "Itinerary & Event Operations",
-      "Promotional Flyers & Video Recaps"
+      "Structured pre-event checklists: verify itineraries, rooms, and vendor readiness ahead of schedule.",
+      "Calm field problem-solving: adapt smoothly to transit delays or guest requests without disrupting the group.",
+      "Clear cross-team updates: keep guides, drivers, committees, and clients aligned on timing and next steps.",
+      "Consistent documentation: maintain neat participant records, schedules, and post-event recap reports."
     ]
   },
   "education": {
@@ -92,6 +116,7 @@
       {
         "id": "edu-binus",
         "institution": "Binus University",
+        "logo": "/images/logos/binus.png",
         "degree": "Bachelor of Management (S1)",
         "faculty": "Management Program",
         "period": "2026 - Present",
@@ -102,6 +127,7 @@
       {
         "id": "edu-usu",
         "institution": "Universitas Sumatera Utara",
+        "logo": "/images/logos/usu.png",
         "degree": "Diploma III in Travel Industry (A.Md. Par)",
         "faculty": "Faculty of Vocational Studies",
         "period": "Aug 2023 - 2026",
@@ -117,8 +143,7 @@
     "intro": "Hands-on progression from operational and digital marketing intern to leading multi-country tours, supported by regional hospitality and campus event committees.",
     "categories": [
       "Operations & Travel",
-      "Events & Leadership",
-      "Banking"
+      "Events & Leadership"
     ],
     "progressionEnabled": true,
     "progressionLabel": "Career Progression at Travel Mitra Bali:",
@@ -127,52 +152,13 @@
     "supportingHeading": "Industry Exchanges, Speaking & Event Committees",
     "items": [
       {
-        "id": "exp-1796134544904",
-        "role": "New Role Title",
-        "organization": "Organization Name",
-        "period": "2026",
-        "location": "Medan, Indonesia",
-        "category": "Banking",
-        "featured": false,
-        "summary": "One-sentence overview of your contribution.",
-        "responsibilities": [
-          "Key responsibility or measurable outcome."
-        ]
-      },
-      {
-        "id": "exp-1796134093012",
-        "role": "New Role Title",
-        "organization": "Organization Name",
-        "period": "2026",
-        "location": "Medan, Indonesia",
-        "category": "Banking",
-        "featured": false,
-        "summary": "One-sentence overview of your contribution.",
-        "responsibilities": [
-          "Key responsibility or measurable outcome."
-        ]
-      },
-      {
-        "id": "exp-1796134090270",
-        "role": "New Role Title",
-        "organization": "Organization Name",
-        "period": "2026",
-        "location": "Medan, Indonesia",
-        "category": "Operations & Travel",
-        "featured": false,
-        "summary": "One-sentence overview of your contribution.",
-        "responsibilities": [
-          "Key responsibility or measurable outcome."
-        ]
-      },
-      {
         "id": "exp-tour-leader",
         "role": "Tour Leader, 3 Asian Countries (Malaysia, Singapore, Thailand)",
         "organization": "Travel Mitra Bali",
         "period": "Jun 2026 - Present",
         "location": "Malaysia, Singapore & Thailand",
         "category": "Operations & Travel",
-        "featured": false,
+        "featured": true,
         "summary": "Trusted to transition from internship into leading cross-border group operations across three countries.",
         "responsibilities": [
           "Oversee end-to-end trip execution to keep international itineraries running smoothly and on schedule.",
@@ -188,7 +174,7 @@
         "period": "Jan 2026 - Mar 2026",
         "location": "Indonesia",
         "category": "Operations & Travel",
-        "featured": false,
+        "featured": true,
         "summary": "Combined back-office tour preparation, vendor coordination, and sales-oriented digital content production.",
         "responsibilities": [
           "Assisted in structuring travel packages and detailed day-by-day itineraries.",
@@ -245,39 +231,58 @@
   "gallery": {
     "sectionLabel": "Gallery",
     "heading": "Tour Lead Documentation",
+    "intro": "Selected snapshots from cross-border tour leadership across Malaysia, Singapore, and Thailand, hospitality spaces, and field operations.",
     "ctaLabel": "View Full Photo",
     "items": [
       {
         "id": "gal-1",
-        "image": "/images/gallery/gallery-1.jpg",
-        "alt": "Mahliza Lawna seated outdoors at a tropical garden table in the evening",
-        "tag": "Evening Portrait",
-        "title": "Warm Presence",
-        "description": "A calm evening setting that reflects an approachable, composed presence carried into client hospitality, guest registration, and everyday team coordination.\n\nWorking closely with travelers, vendors, and event committees has taught me that calm communication under pressure builds trust faster than anything else. Whether welcoming international delegates at ASTEX or coordinating evening schedules with partners, keeping interactions warm and structured makes collaboration smoother for everyone involved."
+        "image": "/images/gallery/editorial-1.jpg",
+        "alt": "Kuala Lumpur skyline and landscaped KLCC tropical park promenade in golden morning light",
+        "tag": "Kuala Lumpur, Malaysia",
+        "title": "Cross-Border Skyline",
+        "description": "Leading multi-day itineraries through Kuala Lumpur balances punctual transit schedules with warm, attentive guest care.\n\nCoordinating city routes, local guides, hotel check-ins, and group timings across Malaysia with Travel Mitra Bali sharpened my field organization, multilingual communication in Indonesian, English, and Arabic, and calm decision-making under tight departures.",
+        "focusX": 50,
+        "focusY": 48
       },
       {
         "id": "gal-2",
-        "image": "/images/gallery/gallery-2.jpg",
-        "alt": "Mahliza Lawna standing on a sandy beach beneath a coastal rock arch",
+        "image": "/images/gallery/editorial-2.jpg",
+        "alt": "Serene Southeast Asian tropical coastal cove with wooden resort jetty and turquoise water",
         "tag": "Coastal Destination",
-        "title": "Destination Perspective",
-        "description": "First-hand familiarity with coastal destinations and travel environments informs how I plan itineraries, anticipate logistics, and support groups on site.\n\nExperiencing destinations directly helps bridge the gap between written schedules and real field conditions. From timing transit routes to coordinating meals and rest stops with local operators, seeing a location through a guest perspective leads to practical preparation and dependable execution."
+        "title": "Coastal Perspectives",
+        "description": "First-hand familiarity with coastal destinations informs how I structure practical itineraries, transfer timing, and on-site group support.\n\nExperiencing beach and island destinations directly helps bridge the gap between written schedules and real field conditions. From coordinating pier departures to timing meals and rest stops with local operators, seeing a location through a guest perspective leads to reliable execution.",
+        "focusX": 50,
+        "focusY": 52
       },
       {
         "id": "gal-3",
-        "image": "/images/gallery/gallery-3.jpg",
-        "alt": "Mahliza Lawna seated in a woven bamboo hospitality lounge",
+        "image": "/images/gallery/editorial-3.jpg",
+        "alt": "Airy Southeast Asian boutique resort lounge with woven bamboo ceiling and sunlit tropical garden",
         "tag": "Hospitality Space",
         "title": "Spaces & Details",
-        "description": "Observing local architecture, hospitality lounges, and service touchpoints strengthens attention to detail across daily operations and guest care.\n\nSmall operational details, from welcoming check-in layouts to clear signage and timely vendor coordination, shape how people remember an experience. Pairing that hospitality eye with my undergraduate Management studies at Binus University helps me bring structured organization into broader full-time business roles."
+        "description": "Observing hospitality lounges, arrival layouts, and service touchpoints strengthens attention to detail across daily operations and client relations.\n\nSmall operational details, from welcoming reception flow to clear signage and timely vendor coordination, shape how guests remember an experience. Pairing that hospitality discipline with undergraduate Management studies at Binus University translates naturally into structured business operations.",
+        "focusX": 50,
+        "focusY": 50
       },
       {
         "id": "gal-4",
-        "image": "/images/gallery/gallery-4.jpg",
-        "alt": "Mahliza Lawna outside Pavilion Kuala Lumpur in Malaysia",
-        "tag": "Kuala Lumpur, Malaysia",
-        "title": "Cross-Border Travel",
-        "description": "Snapshots from regional travel in Kuala Lumpur, alongside hands-on tour leadership across Malaysia, Singapore, and Thailand with Travel Mitra Bali.\n\nLeading cross-border itineraries requires clear coordination with local guides, drivers, and hotels while adapting smoothly to diverse guests and multilingual communication in Indonesian, English, and Arabic. Those field responsibilities shaped my discipline, problem-solving speed, and readiness for full-time operations and client-facing roles."
+        "image": "/images/gallery/editorial-4.jpg",
+        "alt": "Singapore botanical waterfront promenade with architectural glass conservatories at golden hour",
+        "tag": "Singapore",
+        "title": "Regional Promenade",
+        "description": "Cross-border group movements into Singapore demand clear briefing, smooth immigration readiness, and responsive on-the-ground leadership.\n\nManaging international city tours alongside local drivers and attraction partners taught me how to keep groups comfortable, well-informed, and on schedule across busy metropolitan stops without losing a calm, welcoming tone.",
+        "focusX": 50,
+        "focusY": 50
+      },
+      {
+        "id": "gal-5",
+        "image": "/images/gallery/editorial-5.jpg",
+        "alt": "Sunlit Southeast Asian heritage hotel colonnade courtyard with a curated welcome tea table",
+        "tag": "Guest Reception",
+        "title": "Curated Welcomes",
+        "description": "Thoughtful preparation before guests arrive sets the tone for seamless hospitality, trade exchanges, and multi-partner event coordination.\n\nFrom greeting international delegates at ASTEX and ASITA assemblies to verifying vendor readiness ahead of group departures, structured front-desk coordination ensures every stakeholder feels welcomed and supported.",
+        "focusX": 50,
+        "focusY": 52
       }
     ]
   },
@@ -290,6 +295,7 @@
     "whatsappNumber": "6282274092699",
     "instagramHandle": "@mhlza.ls",
     "instagramUrl": "https://instagram.com/mhlza.ls",
+    "linkedinHandle": "mahlizalahwa",
     "linkedinUrl": "",
     "location": "Medan, Indonesia"
   }

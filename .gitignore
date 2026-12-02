@@ -5,10 +5,12 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Local environment files
+# Local environment & Cloudflare Wrangler files
 .env
 .env.local
 .env.*.local
+.dev.vars
+.wrangler/
 
 # Logs
 npm-debug.log*

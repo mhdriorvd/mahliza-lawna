@@ -19,6 +19,7 @@ const NAV_ITEMS = [
 export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -32,14 +33,26 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
 
   useEffect(() => {
     if (!menuOpen) return;
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpen(false);
         triggerRef.current?.focus();
       }
     };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [menuOpen]);
 
   const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -49,29 +62,22 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 pointer-events-none">
+    <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 pointer-events-none">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-4 lg:pt-6">
         <div className="flex items-center justify-between gap-2 sm:gap-3">
-          {/* Brand monogram visible on mobile/tablet; left column stays uncluttered on desktop like mockup. */}
           <a
             href="#home"
             onClick={(e) => handleNavClick(e, '#home')}
-            className="pointer-events-auto lg:hidden inline-flex items-center gap-2 rounded-full bg-white px-3.5 sm:px-4 min-h-[44px] border border-[#DFDFCF] shadow-[0_6px_20px_rgba(26,31,37,0.08)] text-[#1A1F25] font-display font-extrabold text-xs sm:text-sm tracking-tight whitespace-nowrap shrink-0"
+            className="pointer-events-auto lg:hidden inline-flex items-center rounded-full bg-white px-4 min-h-[44px] border border-[#DFDFCF] shadow-[0_6px_20px_rgba(26,31,37,0.08)] text-[#1A1F25] font-display font-extrabold text-xs sm:text-sm tracking-tight whitespace-nowrap shrink-0"
           >
-            <span
-              className="inline-block w-2.5 h-2.5 rounded-full bg-[#6E9210] shrink-0"
-              aria-hidden="true"
-            />
             <span>{fullName.split(' ').slice(0, 2).join(' ')}</span>
           </a>
 
-          {/* Spacer on desktop so the solid pill navbar sits centered as in the reference design. */}
           <div className="hidden lg:block lg:w-[148px]" aria-hidden="true" />
 
-          {/* Desktop centered solid warm-white pill navbar (R-10: no glassmorphism here). */}
           <nav
             aria-label="Primary navigation"
-            className={`pointer-events-auto hidden lg:flex items-center gap-1 rounded-full bg-white px-2.5 py-2 border transition-shadow duration-200 ${
+            className={`pointer-events-auto hidden lg:flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 border transition-shadow duration-200 ${
               scrolled
                 ? 'border-[#D8DAC8] shadow-[0_12px_32px_rgba(26,31,37,0.12)]'
                 : 'border-[#E6E7D9] shadow-[0_8px_24px_rgba(26,31,37,0.08)]'
@@ -85,7 +91,7 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center justify-center rounded-full px-4 xl:px-5 min-h-[40px] text-[13px] font-semibold tracking-[0.04em] transition-colors duration-150 whitespace-nowrap ${
+                  className={`inline-flex items-center justify-center rounded-full px-4 xl:px-5 min-h-[44px] text-[13px] font-semibold tracking-[0.04em] transition-colors duration-150 whitespace-nowrap ${
                     isActive
                       ? 'bg-[#DEF4B4] text-[#1A1F25]'
                       : 'text-[#1A1F25] hover:bg-[#F2F4E6] active:bg-[#E7EBD6]'
@@ -97,7 +103,6 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
             })}
           </nav>
 
-          {/* Right actions: desktop HIRE ME CTA pill, mobile Hire Me + labeled Menu button. */}
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             <a
               href="#contact"
@@ -128,7 +133,6 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
           </div>
         </div>
 
-        {/* Mobile navigation sheet */}
         {menuOpen && (
           <nav
             id="mobile-nav-drawer"

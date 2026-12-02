@@ -25,12 +25,14 @@ export interface HeroHighlightCard {
 export interface LanguageItem {
   id: string;
   name: string;
+  level?: string;
   context: string;
 }
 
 export interface EducationItem {
   id: string;
   institution: string;
+  logo?: string;
   degree: string;
   faculty: string;
   period: string;
@@ -58,11 +60,17 @@ export interface GalleryItem {
   tag: string;
   title: string;
   description: string;
+  focusX?: number;
+  focusY?: number;
 }
 
 export interface PortfolioContent {
   meta: {
     siteTitle: string;
+    siteDescription: string;
+    ogImage: string;
+    siteUrl: string;
+    showFooterAdminLink: boolean;
     availabilityLabel: string;
     fullName: string;
     credentials: string;
@@ -88,10 +96,21 @@ export interface PortfolioContent {
     paragraphs: string[];
     aboutImage: string;
     aboutImageAlt: string;
+    careerFocusHeading: string;
     careerFocus: string[];
+    skillsCategoryLabel: string;
+    skillsHeading: string;
+    hardSkillsLabel: string;
+    hardSkills: string[];
+    softSkillsLabel: string;
+    softSkills: string[];
+    languagesCategoryLabel: string;
+    languagesHeading: string;
     languages: LanguageItem[];
-    softwareTools: string[];
+    teamworkCategoryLabel: string;
+    teamworkHeading: string;
     coreCompetencies: string[];
+    softwareTools?: string[];
   };
   education: {
     sectionLabel: string;
@@ -114,6 +133,7 @@ export interface PortfolioContent {
   gallery: {
     sectionLabel: string;
     heading: string;
+    intro: string;
     ctaLabel: string;
     items: GalleryItem[];
   };
@@ -126,6 +146,7 @@ export interface PortfolioContent {
     whatsappNumber: string;
     instagramHandle: string;
     instagramUrl: string;
+    linkedinHandle: string;
     linkedinUrl: string;
     location: string;
   };

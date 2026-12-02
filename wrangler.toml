@@ -1,0 +1,13 @@
+# Cloudflare Pages configuration for Mahliza Lawna Portfolio + Live R2 CMS.
+# On Cloudflare Pages (GitHub deploy), bind the R2 bucket `CMS_BUCKET` and set
+# `CMS_PASSCODE` (+ optional `CMS_SESSION_SECRET`) in:
+# Cloudflare Dashboard -> Workers & Pages -> <project> -> Settings -> Bindings / Variables and Secrets.
+
+name = "mahliza-lawna-portfolio"
+compatibility_date = "2025-05-01"
+pages_build_output_dir = "dist"
+
+[[r2_buckets]]
+binding = "CMS_BUCKET"
+bucket_name = "mahliza-portfolio-cms"
+preview_bucket_name = "mahliza-portfolio-cms"

@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useModalDialog } from '../hooks/useModalDialog';
+import { sanitizeEmail, sanitizeWhatsappDigits } from '../utils/url';
 import { ArrowUpRightIcon, CloseIcon, DocumentIcon, MailIcon, PhoneIcon } from './Icons';
 
 interface CvModalProps {
@@ -18,22 +20,20 @@ export function CvModal({
   fullName,
   onOpenAdmin,
 }: CvModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    closeButtonRef.current?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useModalDialog({
+    open,
+    dialogRef,
+    initialFocusRef: closeButtonRef,
+    onClose,
+  });
 
   if (!open) return null;
+
+  const safeEmail = sanitizeEmail(email);
+  const safeWhatsapp = sanitizeWhatsappDigits(whatsappNumber);
 
   const emailSubject = encodeURIComponent(`CV Request for ${fullName}`);
   const emailBody = encodeURIComponent(
@@ -45,11 +45,14 @@ export function CvModal({
 
   return (
     <div
+      data-lenis-prevent
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#111C16]/70"
       role="presentation"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cv-modal-title"
@@ -80,23 +83,27 @@ export function CvModal({
         </p>
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <a
-            href={`mailto:${email}?subject=${emailSubject}&body=${emailBody}`}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] text-[#1A1F25] font-display font-bold text-sm px-4 min-h-[48px] transition-colors whitespace-nowrap"
-          >
-            <MailIcon className="w-4 h-4 shrink-0" />
-            <span>Request via Email</span>
-          </a>
-          <a
-            href={`https://wa.me/${whatsappNumber}?text=${waText}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#16241C] hover:bg-[#22362B] text-[#F5F5EB] font-display font-bold text-sm px-4 min-h-[48px] transition-colors whitespace-nowrap"
-          >
-            <PhoneIcon className="w-4 h-4 shrink-0" />
-            <span>Request via WhatsApp</span>
-            <ArrowUpRightIcon className="w-4 h-4 shrink-0" />
-          </a>
+          {safeEmail && (
+            <a
+              href={`mailto:${safeEmail}?subject=${emailSubject}&body=${emailBody}`}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] text-[#1A1F25] font-display font-bold text-sm px-4 min-h-[48px] transition-colors whitespace-nowrap"
+            >
+              <MailIcon className="w-4 h-4 shrink-0" />
+              <span>Request via Email</span>
+            </a>
+          )}
+          {safeWhatsapp && (
+            <a
+              href={`https://wa.me/${safeWhatsapp}?text=${waText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#16241C] hover:bg-[#22362B] text-[#F5F5EB] font-display font-bold text-sm px-4 min-h-[48px] transition-colors whitespace-nowrap"
+            >
+              <PhoneIcon className="w-4 h-4 shrink-0" />
+              <span>Request via WhatsApp</span>
+              <ArrowUpRightIcon className="w-4 h-4 shrink-0" />
+            </a>
+          )}
         </div>
 
         <div className="mt-6 pt-5 border-t border-[#E6E7D9] flex flex-wrap items-center justify-between gap-3 text-sm text-[#47524C]">
@@ -107,7 +114,7 @@ export function CvModal({
               onClose();
               onOpenAdmin();
             }}
-            className="font-semibold text-[#476208] underline underline-offset-4 hover:text-[#1A1F25]"
+            className="inline-flex items-center min-h-[44px] font-semibold text-[#476208] underline underline-offset-4 hover:text-[#1A1F25]"
           >
             Open CMS Settings
           </button>
