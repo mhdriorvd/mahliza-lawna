@@ -94,11 +94,53 @@ export function validateContentPayload(parsed: unknown): string | null {
   if (!isSafeHttpUrlOrEmpty(meta.cvDriveUrl)) {
     return 'meta.cvDriveUrl must be a valid http(s) URL or empty.';
   }
+  const hexRe = /^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+  if (parsed.theme !== undefined) {
+    if (!isRecord(parsed.theme)) {
+      return 'theme must be a JSON object.';
+    }
+    const fontRe = /^[A-Za-z0-9 ]{2,48}$/;
+    for (const fontKey of ['displayFont', 'bodyFont'] as const) {
+      const fVal = parsed.theme[fontKey];
+      if (fVal !== undefined && (typeof fVal !== 'string' || !fontRe.test(fVal.trim()))) {
+        return `theme.${fontKey} must be a valid font name.`;
+      }
+    }
+    if (isRecord(parsed.theme.colors)) {
+      for (const [k, v] of Object.entries(parsed.theme.colors)) {
+        if (v !== undefined && v !== '' && (typeof v !== 'string' || !hexRe.test(v.trim()))) {
+          return `theme.colors.${k} must be a valid hex color (#RRGGBB).`;
+        }
+      }
+    }
+    if (isRecord(parsed.theme.sections)) {
+      for (const [secKey, secVal] of Object.entries(parsed.theme.sections)) {
+        if (!isRecord(secVal)) {
+          return `theme.sections.${secKey} must be an object.`;
+        }
+        for (const [slotKey, hexVal] of Object.entries(secVal)) {
+          if (
+            hexVal !== undefined &&
+            hexVal !== '' &&
+            (typeof hexVal !== 'string' || !hexRe.test(hexVal.trim()))
+          ) {
+            return `theme.sections.${secKey}.${slotKey} must be a valid hex color (#RRGGBB) or empty.`;
+          }
+        }
+      }
+    }
+  }
   if (!isSafeHttpUrlOrEmpty(meta.siteUrl)) {
     return 'meta.siteUrl must be a valid http(s) URL or empty.';
   }
   if (!isSafeImageReference(meta.ogImage)) {
     return 'meta.ogImage must be a safe /images/ path or http(s) URL.';
+  }
+  if (
+    meta.showFooterNav !== undefined &&
+    typeof meta.showFooterNav !== 'boolean'
+  ) {
+    return 'meta.showFooterNav must be a boolean.';
   }
   if (
     meta.showFooterAdminLink !== undefined &&
@@ -115,8 +157,49 @@ export function validateContentPayload(parsed: unknown): string | null {
   if (!isSafeImageReference(hero.heroImage)) {
     return 'hero.heroImage must be a safe /images/ path or http(s) URL.';
   }
+  if (Array.isArray(hero.cards)) {
+    for (const card of hero.cards) {
+      if (!isRecord(card)) continue;
+      for (const colorField of ['iconBg', 'iconColor'] as const) {
+        const val = card[colorField];
+        if (val !== undefined && val !== '' && (typeof val !== 'string' || !hexRe.test(val.trim()))) {
+          return `Each hero card ${colorField} must be a valid hex color or empty.`;
+        }
+      }
+    }
+  }
   if (!isSafeImageReference(personal.aboutImage)) {
     return 'personal.aboutImage must be a safe /images/ path or http(s) URL.';
+  }
+  if (personal.softwareItems !== undefined) {
+    if (!Array.isArray(personal.softwareItems)) {
+      return 'personal.softwareItems must be an array.';
+    }
+    for (const sw of personal.softwareItems) {
+      if (!isRecord(sw) || !isSafeImageReference(sw.customLogo)) {
+        return 'Each software customLogo must be a safe /images/ path or http(s) URL.';
+      }
+      if (
+        sw.rating !== undefined &&
+        (typeof sw.rating !== 'number' || !Number.isFinite(sw.rating) || sw.rating < 0 || sw.rating > 5)
+      ) {
+        return 'Each software rating must be a number between 0 and 5.';
+      }
+      if (sw.logoStyle !== undefined) {
+        if (!isRecord(sw.logoStyle)) {
+          return 'Each software logoStyle must be an object.';
+        }
+        if (
+          sw.logoStyle.zoom !== undefined &&
+          (typeof sw.logoStyle.zoom !== 'number' ||
+            !Number.isFinite(sw.logoStyle.zoom) ||
+            sw.logoStyle.zoom < 70 ||
+            sw.logoStyle.zoom > 160)
+        ) {
+          return 'Each software logo zoom must be between 70 and 160.';
+        }
+      }
+    }
   }
   if (!Array.isArray(education.items) || !Array.isArray(experience.items)) {
     return 'Education and experience items must be arrays.';
@@ -124,6 +207,20 @@ export function validateContentPayload(parsed: unknown): string | null {
   for (const edu of education.items) {
     if (!isRecord(edu) || !isSafeImageReference(edu.logo)) {
       return 'Each education logo must be a safe /images/ path or http(s) URL.';
+    }
+    if (edu.logoStyle !== undefined) {
+      if (!isRecord(edu.logoStyle)) {
+        return 'Each education logoStyle must be an object.';
+      }
+      if (
+        edu.logoStyle.zoom !== undefined &&
+        (typeof edu.logoStyle.zoom !== 'number' ||
+          !Number.isFinite(edu.logoStyle.zoom) ||
+          edu.logoStyle.zoom < 70 ||
+          edu.logoStyle.zoom > 160)
+      ) {
+        return 'Each education logo zoom must be between 70 and 160.';
+      }
     }
   }
   if (!Array.isArray(gallery.items)) {

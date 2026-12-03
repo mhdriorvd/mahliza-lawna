@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { PortfolioContent } from '../types/cms';
 import { ClipboardIcon, GlobeIcon } from './Icons';
+import { SoftwareLogo, StarRating } from './SoftwareLogo';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -74,25 +75,32 @@ export function PersonalSection({
   }, []);
 
   const hardSkills = personal.hardSkills.filter((item) => item.trim().length > 0);
-  const softSkills = personal.softSkills.filter((item) => item.trim().length > 0);
+  const softwareItems = personal.softwareItems.filter((item) => item.name.trim().length > 0);
   const careerFocus = personal.careerFocus.filter((item) => item.trim().length > 0);
-  const coreCompetencies = personal.coreCompetencies.filter((item) => item.trim().length > 0);
+  const workStyleItems = personal.workStyleItems.filter(
+    (item) => item.title.trim().length > 0 || item.description.trim().length > 0,
+  );
 
   return (
-    <section id="personal" ref={sectionRef} className="bg-[#F5F5EB] py-16 sm:py-22 lg:py-28">
+    <section
+      id="personal"
+      ref={sectionRef}
+      data-theme-section="personal"
+      className="bg-[var(--sec-bg,var(--t-canvas))] py-16 sm:py-22 lg:py-28"
+    >
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
-        <div className="border-t border-[#D8DAC8] pt-8 sm:pt-10 flex flex-wrap items-center justify-between gap-4">
-          <p className="personal-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[#476208]">
+        <div className="border-t border-[var(--t-border)] pt-8 sm:pt-10 flex flex-wrap items-center justify-between gap-4">
+          <p className="personal-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[var(--t-accent-text)]">
             01 / {personal.sectionLabel}
           </p>
-          <p className="personal-reveal text-sm font-medium text-[#47524C]">
+          <p className="personal-reveal text-sm font-medium text-[var(--t-muted)]">
             {availabilityLabel} · {location}
           </p>
         </div>
 
         <div className="mt-10 lg:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-5 personal-reveal">
-            <div className="personal-photo-frame relative overflow-hidden rounded-[1.75rem_4.25rem_1.75rem_4.25rem] bg-[#1C3325] aspect-[4/5] max-w-md mx-auto lg:max-w-none shadow-[0_18px_44px_rgba(22,36,28,0.12)]">
+            <div className="personal-photo-frame relative overflow-hidden rounded-[1.75rem_4.25rem_1.75rem_4.25rem] bg-[var(--t-dark)] aspect-[4/5] max-w-md mx-auto lg:max-w-none shadow-[0_18px_44px_rgba(22,36,28,0.12)]">
               <img
                 src={personal.aboutImage}
                 alt={personal.aboutImageAlt}
@@ -114,15 +122,15 @@ export function PersonalSection({
           </div>
 
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <h2 className="personal-reveal font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.1rem)] text-[#1A1F25]">
+            <h2 className="personal-reveal font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.1rem)] text-[var(--t-ink)]">
               {personal.heading}
             </h2>
 
-            <p className="personal-reveal mt-5 text-lg sm:text-[1.18rem] leading-[1.6] font-medium text-[#28312B]">
+            <p className="personal-reveal mt-5 text-lg sm:text-[1.18rem] leading-[1.6] font-medium text-[var(--t-ink)]">
               {personal.lead}
             </p>
 
-            <div className="mt-5 space-y-4 text-[15.5px] leading-[1.72] text-[#47524C]">
+            <div className="mt-5 space-y-4 text-[15.5px] leading-[1.72] text-[var(--t-muted)]">
               {personal.paragraphs.map((paragraph, index) => (
                 <p key={index} className="personal-reveal">
                   {paragraph}
@@ -131,9 +139,9 @@ export function PersonalSection({
             </div>
 
             {careerFocus.length > 0 && (
-              <div className="personal-reveal mt-8 pt-7 border-t border-[#DCDDCC]">
+              <div className="personal-reveal mt-8 pt-7 border-t border-[var(--t-border)]">
                 {personal.careerFocusHeading.trim() && (
-                  <h3 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[#476208]">
+                  <h3 className="font-display font-bold text-sm uppercase tracking-[0.08em] text-[var(--t-accent-text)]">
                     {personal.careerFocusHeading}
                   </h3>
                 )}
@@ -141,10 +149,10 @@ export function PersonalSection({
                   {careerFocus.map((area, index) => (
                     <li
                       key={`${area}-${index}`}
-                      className="flex items-center gap-3 rounded-xl bg-white border border-[#E2E3D4] px-4 py-3 text-sm font-semibold text-[#1A1F25]"
+                      className="flex items-center gap-3 rounded-xl bg-[var(--t-card)] border border-[var(--t-border)] px-4 py-3 text-sm font-semibold text-[var(--t-ink)]"
                     >
                       <span
-                        className="w-2 h-2 rounded-full bg-[#6E9210] shrink-0"
+                        className="w-2 h-2 rounded-full bg-[var(--t-accent-dot)] shrink-0"
                         aria-hidden="true"
                       />
                       <span>{area}</span>
@@ -160,36 +168,36 @@ export function PersonalSection({
         <div className="capabilities-grid mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div
             data-capability-card="left"
-            className="capability-panel lg:col-span-6 h-full rounded-3xl bg-white border border-[#DFDFD0] p-6 sm:p-8 flex flex-col"
+            className="capability-panel lg:col-span-6 h-full t-card bg-[var(--t-card)] border border-[var(--t-border)] p-6 sm:p-8 flex flex-col"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
                 {personal.skillsCategoryLabel.trim() && (
-                  <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                  <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[var(--t-accent-text)]">
                     {personal.skillsCategoryLabel}
                   </p>
                 )}
-                <h3 className="mt-1.5 font-display font-extrabold text-2xl text-[#1A1F25]">
+                <h3 className="mt-1.5 font-display font-extrabold text-2xl text-[var(--t-ink)]">
                   {personal.skillsHeading}
                 </h3>
               </div>
-              <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#DEF4B4] text-[#1A1F25] shrink-0">
+              <span className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)] shrink-0">
                 <ClipboardIcon className="w-5 h-5" />
               </span>
             </div>
 
             <div className="mt-6 flex-1 flex flex-col justify-between gap-6">
               <div>
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#ECECE0]">
-                  <h4 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--t-border)]">
+                  <h4 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[var(--t-accent-text)]">
                     {personal.hardSkillsLabel}
                   </h4>
-                  <span className="text-xs font-display font-bold text-[#505C55]">
+                  <span className="text-xs font-display font-bold text-[var(--t-muted)]">
                     {hardSkills.length}
                   </span>
                 </div>
                 {hardSkills.length === 0 ? (
-                  <p className="mt-3 text-sm text-[#505C55]">
+                  <p className="mt-3 text-sm text-[var(--t-muted)]">
                     No hard skills published yet. Add items in the CMS under Personal &amp; Skills.
                   </p>
                 ) : (
@@ -197,10 +205,10 @@ export function PersonalSection({
                     {hardSkills.map((skill, index) => (
                       <li
                         key={`${skill}-${index}`}
-                        className="flex items-center gap-2.5 rounded-xl bg-[#FAF9F2] border border-[#E2E3D4] px-3.5 py-2.5 text-sm font-semibold text-[#1A1F25]"
+                        className="flex items-center gap-2.5 rounded-xl bg-[var(--t-canvas-soft)] border border-[var(--t-border)] px-3.5 py-2.5 text-sm font-semibold text-[var(--t-ink)]"
                       >
                         <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#6E9210] shrink-0"
+                          className="w-1.5 h-1.5 rounded-full bg-[var(--t-accent-dot)] shrink-0"
                           aria-hidden="true"
                         />
                         <span>{skill}</span>
@@ -210,31 +218,39 @@ export function PersonalSection({
                 )}
               </div>
 
-              <div className="pt-5 border-t border-[#ECECE0]">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#ECECE0]">
-                  <h4 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
-                    {personal.softSkillsLabel}
+              <div className="pt-5 border-t border-[var(--t-border)]">
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--t-border)]">
+                  <h4 className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[var(--t-accent-text)]">
+                    {personal.softwareLabel}
                   </h4>
-                  <span className="text-xs font-display font-bold text-[#505C55]">
-                    {softSkills.length}
+                  <span className="text-xs font-display font-bold text-[var(--t-muted)]">
+                    {softwareItems.length}
                   </span>
                 </div>
-                {softSkills.length === 0 ? (
-                  <p className="mt-3 text-sm text-[#505C55]">
-                    No soft skills published yet. Add items in the CMS under Personal &amp; Skills.
+                {softwareItems.length === 0 ? (
+                  <p className="mt-3 text-sm text-[var(--t-muted)]">
+                    No software items published yet. Add items in the CMS under Personal &amp;
+                    Skills.
                   </p>
                 ) : (
                   <ul className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {softSkills.map((skill, index) => (
+                    {softwareItems.map((tool) => (
                       <li
-                        key={`${skill}-${index}`}
-                        className="flex items-center gap-2.5 rounded-xl bg-[#FAF9F2] border border-[#E2E3D4] px-3.5 py-2.5 text-sm font-semibold text-[#1A1F25]"
+                        key={tool.id}
+                        className="flex items-center gap-3 rounded-xl bg-[var(--t-canvas-soft)] border border-[var(--t-border)] px-3.5 py-2.5 text-[var(--t-ink)]"
                       >
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#6E9210] shrink-0"
-                          aria-hidden="true"
+                        <SoftwareLogo
+                          presetLogo={tool.presetLogo}
+                          customLogo={tool.customLogo}
+                          logoStyle={tool.logoStyle}
+                          name={tool.name}
                         />
-                        <span>{skill}</span>
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold leading-snug text-[var(--t-ink)] truncate">
+                            {tool.name}
+                          </span>
+                          {tool.rating > 0 && <StarRating rating={tool.rating} className="mt-1" />}
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -246,46 +262,48 @@ export function PersonalSection({
           <div className="lg:col-span-6 grid grid-cols-1 lg:grid-rows-[1fr_1fr] gap-6">
             <div
               data-capability-card="right-top"
-              className="capability-panel h-full rounded-3xl bg-white border border-[#DFDFD0] p-6 sm:p-7 flex flex-col"
+              className="capability-panel h-full t-card bg-[var(--t-card)] border border-[var(--t-border)] p-6 sm:p-7 flex flex-col"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
                   {personal.languagesCategoryLabel.trim() && (
-                    <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#476208]">
+                    <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[var(--t-accent-text)]">
                       {personal.languagesCategoryLabel}
                     </p>
                   )}
-                  <h3 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl text-[#1A1F25]">
+                  <h3 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl text-[var(--t-ink)]">
                     {personal.languagesHeading}
                   </h3>
                 </div>
-                <span className="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-[#DEF4B4] text-[#1A1F25] shrink-0">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)] shrink-0">
                   <GlobeIcon className="w-5 h-5" />
                 </span>
               </div>
 
               {personal.languages.length === 0 ? (
-                <p className="mt-4 text-sm text-[#505C55]">
+                <p className="mt-4 text-sm text-[var(--t-muted)]">
                   No languages published yet. Add languages in the CMS under Personal &amp; Skills.
                 </p>
               ) : (
-                <div className="mt-4 divide-y divide-[#ECECE0]">
+                <div className="mt-4 divide-y divide-[var(--t-border)]">
                   {personal.languages.map((lang) => (
                     <div
                       key={lang.id}
                       className="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4"
                     >
                       <div className="sm:w-40 shrink-0">
-                        <span className="block font-display font-bold text-[15px] text-[#1A1F25]">
+                        <span className="block font-display font-bold text-[15px] text-[var(--t-ink)]">
                           {lang.name}
                         </span>
                         {lang.level?.trim() && (
-                          <span className="mt-0.5 block text-[11px] font-display font-bold uppercase tracking-[0.06em] text-[#476208]">
+                          <span className="mt-0.5 block text-[11px] font-display font-bold uppercase tracking-[0.06em] text-[var(--t-accent-text)]">
                             {lang.level}
                           </span>
                         )}
                       </div>
-                      <p className="text-sm leading-relaxed text-[#47524C]">{lang.context}</p>
+                      <p className="text-sm leading-relaxed text-[var(--t-muted)]">
+                        {lang.context}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -294,48 +312,50 @@ export function PersonalSection({
 
             <div
               data-capability-card="right-bottom"
-              className="capability-panel on-dark h-full rounded-3xl bg-[#16241C] text-[#F5F5EB] p-6 sm:p-7 flex flex-col"
+              className="capability-panel on-dark h-full t-card bg-[var(--t-dark)] text-[var(--t-on-dark)] p-6 sm:p-7 flex flex-col"
             >
               <div>
                 {personal.teamworkCategoryLabel.trim() && (
-                  <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[#BFF16A]">
+                  <p className="font-display font-bold text-xs uppercase tracking-[0.12em] text-[var(--t-accent)]">
                     {personal.teamworkCategoryLabel}
                   </p>
                 )}
-                <h3 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl text-[#F5F5EB]">
+                <h3 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl text-[var(--t-on-dark)]">
                   {personal.teamworkHeading}
                 </h3>
               </div>
 
-              {coreCompetencies.length === 0 ? (
-                <p className="mt-4 text-sm text-[#C8D4CC]">
-                  No competencies published yet. Add items in the CMS under Personal &amp; Skills.
+              {workStyleItems.length === 0 ? (
+                <p className="mt-4 text-sm text-[var(--t-on-dark-muted)]">
+                  No work style items published yet. Add items in the CMS under Personal &amp;
+                  Skills.
                 </p>
               ) : (
-                <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5 text-sm leading-relaxed text-[#C8D4CC]">
-                  {coreCompetencies.map((item, index) => {
-                    const colonIndex = item.indexOf(':');
-                    const hasLead = colonIndex > 0 && colonIndex < 48;
-                    const leadText = hasLead ? item.slice(0, colonIndex).trim() : '';
-                    const restText = hasLead ? item.slice(colonIndex + 1).trim() : item;
-
-                    return (
-                      <li key={`${item}-${index}`} className="flex items-start gap-2.5">
-                        <span
-                          className="mt-2 w-1.5 h-1.5 rounded-full bg-[#BFF16A] shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {hasLead && (
-                            <strong className="font-display font-bold text-[#F5F5EB]">
-                              {leadText}:{' '}
-                            </strong>
-                          )}
-                          {restText}
-                        </span>
-                      </li>
-                    );
-                  })}
+                <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+                  {workStyleItems.map((item) => (
+                    <li key={item.id} className="flex items-start gap-2.5">
+                      <span
+                        className="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--t-accent)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        {item.title.trim() && (
+                          <p className="font-display font-bold text-sm leading-snug text-[var(--t-on-dark)]">
+                            {item.title}
+                          </p>
+                        )}
+                        {item.description.trim() && (
+                          <p
+                            className={`${
+                              item.title.trim() ? 'mt-1' : ''
+                            } whitespace-pre-line text-sm leading-relaxed text-[var(--t-on-dark-muted)]`}
+                          >
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>

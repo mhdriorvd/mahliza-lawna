@@ -226,10 +226,10 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
       <div key={item.id} className="exp-motion-entry">
         <MotionCard
           intensity={emphasized ? 4.5 : 3.5}
-          className={`rounded-3xl p-6 sm:p-8 border transition-colors duration-200 ${
+          className={`t-card p-6 sm:p-8 border transition-colors duration-200 ${
             emphasized
-              ? 'bg-white border-[#C8D4A8] shadow-[0_14px_38px_rgba(22,36,28,0.08)]'
-              : 'bg-white border-[#DFDFD0] hover:border-[#BFC5AC] shadow-[0_8px_24px_rgba(26,31,37,0.05)]'
+              ? 'bg-[var(--t-card)] border-[var(--t-border-strong)] shadow-[0_14px_38px_rgba(22,36,28,0.08)]'
+              : 'bg-[var(--t-card)] border-[var(--t-border)] hover:border-[var(--t-border-strong)] shadow-[0_8px_24px_rgba(26,31,37,0.05)]'
           }`}
         >
           <div
@@ -239,41 +239,39 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
             <div data-exp-card-top-inner>
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`rounded-lg px-3 py-1 text-xs font-display font-bold tracking-[0.03em] ${
-                      emphasized
-                        ? 'bg-[#DEF4B4] text-[#1A1F25]'
-                        : 'bg-[#ECECE0] text-[#47524C]'
-                    }`}
-                  >
+                  <span className="rounded-lg px-3 py-1 text-xs font-display font-bold tracking-[0.03em] bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)]">
                     {item.category}
                   </span>
-                  <span className="text-sm font-semibold text-[#476208]">{item.period}</span>
+                  <span className="text-sm font-semibold text-[var(--t-accent-text)]">
+                    {item.period}
+                  </span>
                 </div>
                 {item.location && (
-                  <span className="text-xs font-medium text-[#505C55]">{item.location}</span>
+                  <span className="text-xs font-medium text-[var(--t-muted)]">{item.location}</span>
                 )}
               </div>
 
-              <h3 className="mt-4 font-display font-extrabold text-xl sm:text-2xl leading-snug text-[#1A1F25]">
+              <h3 className="mt-4 font-display font-extrabold text-xl sm:text-2xl leading-snug text-[var(--t-ink)]">
                 {item.role}
               </h3>
-              <p className="mt-1 font-display font-bold text-[15px] text-[#47524C]">
+              <p className="mt-1 font-display font-bold text-[15px] text-[var(--t-muted)]">
                 {item.organization}
               </p>
 
-              <p className="mt-4 text-[15px] leading-[1.68] text-[#47524C]">{item.summary}</p>
+              <p className="mt-4 text-[15px] leading-[1.68] text-[var(--t-muted)]">
+                {item.summary}
+              </p>
             </div>
           </div>
 
           {item.responsibilities.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-[#E6E7D9]">
+            <div className="mt-5 pt-4 border-t border-[var(--t-border)]">
               <button
                 type="button"
                 onClick={() => toggleExpand(item.id)}
                 aria-expanded={isExpanded}
                 aria-controls={`exp-details-${item.id}`}
-                className="inline-flex items-center gap-2 min-h-[44px] text-sm font-display font-bold text-[#1A1F25] hover:text-[#476208] transition-colors"
+                className="inline-flex items-center gap-2 min-h-[44px] text-sm font-display font-bold text-[var(--t-ink)] hover:text-[var(--t-accent-text)] transition-colors"
               >
                 <span>
                   {isExpanded
@@ -290,12 +288,12 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
               {isExpanded && (
                 <ul
                   id={`exp-details-${item.id}`}
-                  className="mt-3 space-y-2.5 text-[14.5px] leading-[1.65] text-[#2B352F]"
+                  className="mt-3 space-y-2.5 text-[14.5px] leading-[1.65] text-[var(--t-ink)]"
                 >
                   {item.responsibilities.map((point, index) => (
                     <li key={index} className="flex items-start gap-3">
                       <span
-                        className="mt-2 w-1.5 h-1.5 rounded-full bg-[#6E9210] shrink-0"
+                        className="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--t-accent-dot)] shrink-0"
                         aria-hidden="true"
                       />
                       <span>{point}</span>
@@ -311,17 +309,22 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
   };
 
   return (
-    <section id="experience" ref={sectionRef} className="bg-[#F5F5EB] py-16 sm:py-22 lg:py-28">
+    <section
+      id="experience"
+      ref={sectionRef}
+      data-theme-section="experience"
+      className="bg-[var(--sec-bg,var(--t-canvas))] py-16 sm:py-22 lg:py-28"
+    >
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
-        <p className="exp-header-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[#476208]">
+        <p className="exp-header-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[var(--t-accent-text)]">
           03 / {experience.sectionLabel}
         </p>
         <div className="mt-3 flex flex-col items-center gap-6">
           <div className="mx-auto max-w-4xl text-center">
-            <h2 className="exp-header-reveal whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[#1A1F25]">
+            <h2 className="exp-header-reveal whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[var(--t-ink)]">
               {experience.heading}
             </h2>
-            <p className="exp-header-reveal mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[#47524C] text-justify [text-align-last:center]">
+            <p className="exp-header-reveal mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[var(--t-muted)] text-justify [text-align-last:center]">
               {experience.intro}
             </p>
           </div>
@@ -339,18 +342,18 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setActiveFilter(option)}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 sm:px-5 min-h-[44px] text-sm font-semibold border transition-colors ${
+                  className={`inline-flex items-center gap-2 t-pill px-4 sm:px-5 min-h-[44px] text-sm font-semibold border transition-colors ${
                     isSelected
-                      ? 'bg-[#16241C] text-[#F5F5EB] border-[#16241C]'
-                      : 'bg-white text-[#1A1F25] border-[#D8DAC8] hover:bg-[#ECECE0]'
+                      ? 'bg-[var(--t-dark)] text-[var(--t-on-dark)] border-[var(--t-dark)]'
+                      : 'bg-[var(--t-card)] text-[var(--t-ink)] border-[var(--t-border)] hover:bg-[var(--t-surface-alt)]'
                   }`}
                 >
                   <span>{option}</span>
                   <span
                     className={`text-xs font-display font-bold px-2 py-0.5 rounded-full ${
                       isSelected
-                        ? 'bg-[#BFF16A] text-[#1A1F25]'
-                        : 'bg-[#F0F1E6] text-[#47524C]'
+                        ? 'bg-[var(--t-accent)] text-[var(--t-on-accent)]'
+                        : 'bg-[var(--t-surface-alt)] text-[var(--t-muted)]'
                     }`}
                   >
                     {countForFilter(option)}
@@ -363,18 +366,18 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
 
         <div ref={listRef} className="mt-10 lg:mt-14">
           {filteredItems.length === 0 ? (
-            <div className="rounded-3xl bg-white border border-[#D8DAC8] p-8 sm:p-10 text-center">
-              <p className="font-display font-bold text-lg text-[#1A1F25]">
+            <div className="t-card bg-[var(--t-card)] border border-[var(--t-border)] p-8 sm:p-10 text-center">
+              <p className="font-display font-bold text-lg text-[var(--t-ink)]">
                 No roles match the "{activeFilter}" filter.
               </p>
-              <p className="mt-2 text-sm text-[#47524C]">
+              <p className="mt-2 text-sm text-[var(--t-muted)]">
                 Switch back to all roles or add entries for this category in the CMS admin panel.
               </p>
               {activeFilter !== 'All' && (
                 <button
                   type="button"
                   onClick={() => setActiveFilter('All')}
-                  className="mt-5 inline-flex items-center justify-center rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] text-[#1A1F25] font-display font-bold text-sm px-6 min-h-[44px] transition-colors"
+                  className="mt-5 inline-flex items-center justify-center t-pill bg-[var(--t-accent)] hover:bg-[var(--t-accent-hover)] text-[var(--t-on-accent)] font-display font-bold text-sm px-6 min-h-[44px] transition-colors"
                 >
                   Show All Roles
                 </button>
@@ -387,11 +390,11 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
                 <div>
                   {experience.progressionEnabled &&
                     (experience.progressionFrom.trim() || experience.progressionTo.trim()) && (
-                      <div className="mb-5 flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-display font-bold text-[#476208]">
+                      <div className="mb-5 flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-display font-bold text-[var(--t-accent-text)]">
                         {experience.progressionLabel.trim() && (
                           <span>{experience.progressionLabel}</span>
                         )}
-                        <span className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full bg-[#DEF4B4] text-[#1A1F25] px-3.5 py-1.5">
+                        <span className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)] px-3.5 py-1.5">
                           {experience.progressionFrom.trim() && (
                             <span>{experience.progressionFrom}</span>
                           )}
@@ -418,7 +421,7 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
               {supportingItems.length > 0 && (
                 <div>
                   {experience.supportingHeading.trim() && (
-                    <h3 className="mb-5 font-display font-bold text-xs uppercase tracking-[0.14em] text-[#476208]">
+                    <h3 className="mb-5 font-display font-bold text-xs uppercase tracking-[0.14em] text-[var(--t-accent-text)]">
                       {experience.supportingHeading}
                     </h3>
                   )}

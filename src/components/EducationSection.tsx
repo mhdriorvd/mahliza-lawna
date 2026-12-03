@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { PortfolioContent } from '../types/cms';
+import { resolveLogoFrameClasses } from '../utils/logoStyle';
 import { sanitizeImageSrc } from '../utils/url';
 import { GraduationCapIcon } from './Icons';
 import { MotionCard } from './MotionCard';
@@ -62,27 +63,28 @@ export function EducationSection({ education }: EducationSectionProps) {
     <section
       id="education"
       ref={sectionRef}
-      className="bg-[#ECECE0] py-16 sm:py-22 lg:py-28 border-y border-[#DADBCA]"
+      data-theme-section="education"
+      className="bg-[var(--sec-bg,var(--t-surface-alt))] py-16 sm:py-22 lg:py-28 border-y border-[var(--t-border)]"
     >
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
-        <p className="edu-header-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[#476208]">
+        <p className="edu-header-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[var(--t-accent-text)]">
           02 / {education.sectionLabel}
         </p>
         <div className="mx-auto mt-3 max-w-4xl text-center">
-          <h2 className="edu-header-reveal whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[#1A1F25]">
+          <h2 className="edu-header-reveal whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[var(--t-ink)]">
             {education.heading}
           </h2>
-          <p className="edu-header-reveal mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[#47524C] text-justify [text-align-last:center]">
+          <p className="edu-header-reveal mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[var(--t-muted)] text-justify [text-align-last:center]">
             {education.intro}
           </p>
         </div>
 
         {education.items.length === 0 ? (
-          <div className="mt-10 rounded-3xl bg-white border border-[#D8DAC8] p-8 text-center">
-            <p className="font-display font-bold text-lg text-[#1A1F25]">
+          <div className="mt-10 t-card bg-[var(--t-card)] border border-[var(--t-border)] p-8 text-center">
+            <p className="font-display font-bold text-lg text-[var(--t-ink)]">
               No education entries published yet.
             </p>
-            <p className="mt-2 text-sm text-[#47524C]">
+            <p className="mt-2 text-sm text-[var(--t-muted)]">
               Add degrees or academic programs through the CMS admin panel.
             </p>
           </div>
@@ -91,6 +93,10 @@ export function EducationSection({ education }: EducationSectionProps) {
             {education.items.map((item) => {
               const isDarkCard = item.status !== 'Current';
               const safeLogo = sanitizeImageSrc(item.logo ?? '');
+              const logoFrame = resolveLogoFrameClasses(item.logoStyle, {
+                context: 'education',
+                isDarkCard,
+              });
 
               return (
                 <div
@@ -101,10 +107,10 @@ export function EducationSection({ education }: EducationSectionProps) {
                 >
                   <MotionCard
                     intensity={4}
-                    className={`h-full rounded-3xl p-6 sm:p-8 lg:p-9 flex flex-col justify-between transition-shadow duration-200 ${
+                    className={`h-full t-card p-6 sm:p-8 lg:p-9 flex flex-col justify-between transition-shadow duration-200 ${
                       isDarkCard
-                        ? 'on-dark bg-[#16241C] text-[#F5F5EB] shadow-[0_18px_42px_rgba(22,36,28,0.18)]'
-                        : 'bg-white text-[#1A1F25] border border-[#D8DAC8] shadow-[0_10px_28px_rgba(26,31,37,0.06)]'
+                        ? 'on-dark bg-[var(--t-dark)] text-[var(--t-on-dark)] shadow-[0_18px_42px_rgba(22,36,28,0.18)]'
+                        : 'bg-[var(--t-card)] text-[var(--t-ink)] border border-[var(--t-border)] shadow-[0_10px_28px_rgba(26,31,37,0.06)]'
                     }`}
                   >
                     <div>
@@ -112,8 +118,8 @@ export function EducationSection({ education }: EducationSectionProps) {
                         <span
                           className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-display font-bold tracking-[0.04em] uppercase ${
                             isDarkCard
-                              ? 'bg-[#BFF16A] text-[#1A1F25]'
-                              : 'bg-[#DEF4B4] text-[#1A1F25]'
+                              ? 'bg-[var(--t-accent)] text-[var(--t-on-accent)]'
+                              : 'bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)]'
                           }`}
                         >
                           <GraduationCapIcon className="w-4 h-4" />
@@ -121,7 +127,7 @@ export function EducationSection({ education }: EducationSectionProps) {
                         </span>
                         <span
                           className={`text-sm font-semibold ${
-                            isDarkCard ? 'text-[#C8D4CC]' : 'text-[#47524C]'
+                            isDarkCard ? 'text-[var(--t-on-dark-muted)]' : 'text-[var(--t-muted)]'
                           }`}
                         >
                           {item.period}
@@ -130,13 +136,7 @@ export function EducationSection({ education }: EducationSectionProps) {
 
                       <div className="mt-6 flex items-center gap-3.5 sm:gap-4">
                         {safeLogo && (
-                          <div
-                            className={`w-13 h-13 sm:w-14 sm:h-14 rounded-2xl p-1.5 sm:p-2 shrink-0 flex items-center justify-center overflow-hidden ${
-                              isDarkCard
-                                ? 'bg-white border border-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.22)]'
-                                : 'bg-[#FAF9F2] border border-[#E2E3D4]'
-                            }`}
-                          >
+                          <div className={logoFrame.containerClass}>
                             <img
                               src={safeLogo}
                               alt={`${item.institution} logo`}
@@ -144,13 +144,14 @@ export function EducationSection({ education }: EducationSectionProps) {
                               height={56}
                               loading="lazy"
                               decoding="async"
-                              className="w-full h-full object-contain block"
+                              className={logoFrame.mediaClass}
+                              style={logoFrame.mediaStyle}
                             />
                           </div>
                         )}
                         <h3
                           className={`font-display font-extrabold text-2xl sm:text-[1.75rem] leading-tight ${
-                            isDarkCard ? 'text-[#F5F5EB]' : 'text-[#1A1F25]'
+                            isDarkCard ? 'text-[var(--t-on-dark)]' : 'text-[var(--t-ink)]'
                           }`}
                         >
                           {item.institution}
@@ -159,7 +160,7 @@ export function EducationSection({ education }: EducationSectionProps) {
 
                       <p
                         className={`mt-2 font-display font-bold text-base sm:text-lg ${
-                          isDarkCard ? 'text-[#BFF16A]' : 'text-[#476208]'
+                          isDarkCard ? 'text-[var(--t-accent)]' : 'text-[var(--t-accent-text)]'
                         }`}
                       >
                         {item.degree}
@@ -168,7 +169,7 @@ export function EducationSection({ education }: EducationSectionProps) {
                       {item.faculty && (
                         <p
                           className={`mt-1 text-sm ${
-                            isDarkCard ? 'text-[#C8D4CC]' : 'text-[#505C55]'
+                            isDarkCard ? 'text-[var(--t-on-dark-muted)]' : 'text-[var(--t-muted)]'
                           }`}
                         >
                           {item.faculty}
@@ -177,7 +178,7 @@ export function EducationSection({ education }: EducationSectionProps) {
 
                       <p
                         className={`mt-5 text-[15px] leading-[1.7] ${
-                          isDarkCard ? 'text-[#D6E0D9]' : 'text-[#47524C]'
+                          isDarkCard ? 'text-[var(--t-on-dark-muted)]' : 'text-[var(--t-muted)]'
                         }`}
                       >
                         {item.summary}
@@ -187,19 +188,19 @@ export function EducationSection({ education }: EducationSectionProps) {
                     {item.highlight && (
                       <div
                         className={`mt-7 pt-5 border-t flex items-baseline justify-between gap-4 ${
-                          isDarkCard ? 'border-[#2A3F32]' : 'border-[#E6E7D9]'
+                          isDarkCard ? 'border-[var(--t-dark-border)]' : 'border-[var(--t-border)]'
                         }`}
                       >
                         <span
                           className={`text-xs font-display font-bold uppercase tracking-[0.1em] ${
-                            isDarkCard ? 'text-[#C8D4CC]' : 'text-[#505C55]'
+                            isDarkCard ? 'text-[var(--t-on-dark-muted)]' : 'text-[var(--t-muted)]'
                           }`}
                         >
                           Academic Milestone
                         </span>
                         <span
                           className={`font-display font-extrabold text-lg sm:text-xl ${
-                            isDarkCard ? 'text-[#BFF16A]' : 'text-[#1A1F25]'
+                            isDarkCard ? 'text-[var(--t-accent)]' : 'text-[var(--t-ink)]'
                           }`}
                         >
                           {item.highlight}

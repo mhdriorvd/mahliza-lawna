@@ -1,9 +1,37 @@
 {
+  "theme": {
+    "displayFont": "Plus Jakarta Sans",
+    "bodyFont": "DM Sans",
+    "radiusStyle": "rounded",
+    "colors": {
+      "canvas": "#F5F5EB",
+      "surfaceAlt": "#ECECE0",
+      "card": "#FFFFFF",
+      "dark": "#16241C",
+      "accent": "#BFF16A",
+      "accentText": "#476208",
+      "ink": "#1A1F25",
+      "muted": "#47524C"
+    },
+    "sections": {
+      "navbar": {},
+      "hero": {},
+      "personal": {},
+      "education": {},
+      "experience": {},
+      "gallery": {},
+      "contact": {},
+      "footer": {}
+    }
+  },
   "meta": {
     "siteTitle": "Mahliza Lawna Sembiring | Operations, Management & Client Relations Portfolio",
     "siteDescription": "Portfolio of Mahliza Lawna Sembiring, A.Md. Par, Management student at Binus University, Universitas Sumatera Utara graduate (GPA 3.81), and International Tour Leader across Malaysia, Singapore, and Thailand.",
     "ogImage": "/images/mahliza-hero.jpg",
     "siteUrl": "",
+    "footerTitle": "Mahliza Lawna Sembiring, A.Md. Par",
+    "footerSubtext": "© 2026 Mahliza Lawna Sembiring. All rights reserved.",
+    "showFooterNav": true,
     "showFooterAdminLink": false,
     "availabilityLabel": "Open for Full-Time Roles",
     "fullName": "Mahliza Lawna Sembiring",
@@ -56,26 +84,54 @@
       "Administration & Event Management"
     ],
     "skillsCategoryLabel": "Skills & Capabilities",
-    "skillsHeading": "Hard Skills & Soft Skills",
+    "skillsHeading": "Hard Skills & Software",
     "hardSkillsLabel": "Hard Skills",
     "hardSkills": [
-      "Microsoft Office",
-      "Microsoft Word",
-      "Microsoft PowerPoint",
-      "Google Workspace",
       "Vendor & Logistics Coordination",
       "Participant Data & Documentation",
       "Itinerary & Event Operations",
-      "Promotional Flyers & Video Recaps"
+      "Promotional Flyers & Video Recaps",
+      "Client & Guest Reception",
+      "Cross-Border Group Leadership"
     ],
-    "softSkillsLabel": "Soft Skills",
-    "softSkills": [
-      "Leadership",
-      "Team Collaboration",
-      "Professional Communication",
-      "Time Discipline",
-      "Public Speaking",
-      "Guest Service & Reception"
+    "softwareLabel": "Software",
+    "softwareItems": [
+      {
+        "id": "sw-word",
+        "name": "Microsoft Word",
+        "presetLogo": "ms-word",
+        "rating": 5
+      },
+      {
+        "id": "sw-ppt",
+        "name": "Microsoft PowerPoint",
+        "presetLogo": "ms-powerpoint",
+        "rating": 5
+      },
+      {
+        "id": "sw-excel",
+        "name": "Microsoft Excel",
+        "presetLogo": "ms-excel",
+        "rating": 4
+      },
+      {
+        "id": "sw-gws",
+        "name": "Google Workspace",
+        "presetLogo": "google-workspace",
+        "rating": 5
+      },
+      {
+        "id": "sw-canva",
+        "name": "Canva",
+        "presetLogo": "canva",
+        "rating": 4
+      },
+      {
+        "id": "sw-capcut",
+        "name": "CapCut",
+        "presetLogo": "capcut",
+        "rating": 4
+      }
     ],
     "languagesCategoryLabel": "Multilingual Advantage",
     "languagesHeading": "Three Working Languages",
@@ -101,11 +157,27 @@
     ],
     "teamworkCategoryLabel": "Work Style",
     "teamworkHeading": "How I Work With Teams",
-    "coreCompetencies": [
-      "Structured pre-event checklists: verify itineraries, rooms, and vendor readiness ahead of schedule.",
-      "Calm field problem-solving: adapt smoothly to transit delays or guest requests without disrupting the group.",
-      "Clear cross-team updates: keep guides, drivers, committees, and clients aligned on timing and next steps.",
-      "Consistent documentation: maintain neat participant records, schedules, and post-event recap reports."
+    "workStyleItems": [
+      {
+        "id": "ws-1",
+        "title": "Structured pre-event checklists",
+        "description": "Verify itineraries, rooms, and vendor readiness ahead of schedule."
+      },
+      {
+        "id": "ws-2",
+        "title": "Calm field problem-solving",
+        "description": "Adapt smoothly to transit delays or guest requests without disrupting the group."
+      },
+      {
+        "id": "ws-3",
+        "title": "Clear cross-team updates",
+        "description": "Keep guides, drivers, committees, and clients aligned on timing and next steps."
+      },
+      {
+        "id": "ws-4",
+        "title": "Consistent documentation",
+        "description": "Maintain neat participant records, schedules, and post-event recap reports."
+      }
     ]
   },
   "education": {
@@ -117,6 +189,11 @@
         "id": "edu-binus",
         "institution": "Binus University",
         "logo": "/images/logos/binus.png",
+        "logoStyle": {
+          "size": "md",
+          "padding": "sm",
+          "zoom": 110
+        },
         "degree": "Bachelor of Management (S1)",
         "faculty": "Management Program",
         "period": "2026 - Present",
@@ -128,6 +205,13 @@
         "id": "edu-usu",
         "institution": "Universitas Sumatera Utara",
         "logo": "/images/logos/usu.png",
+        "logoStyle": {
+          "shape": "rounded",
+          "bg": "white",
+          "fit": "contain",
+          "padding": "sm",
+          "zoom": 110
+        },
         "degree": "Diploma III in Travel Industry (A.Md. Par)",
         "faculty": "Faculty of Vocational Studies",
         "period": "Aug 2023 - 2026",

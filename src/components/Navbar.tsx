@@ -62,13 +62,17 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
   };
 
   return (
-    <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 pointer-events-none">
+    <header
+      ref={headerRef}
+      data-theme-section="navbar"
+      className="fixed inset-x-0 top-0 z-50 pointer-events-none"
+    >
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-4 lg:pt-6">
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <a
             href="#home"
             onClick={(e) => handleNavClick(e, '#home')}
-            className="pointer-events-auto lg:hidden inline-flex items-center rounded-full bg-white px-4 min-h-[44px] border border-[#DFDFCF] shadow-[0_6px_20px_rgba(26,31,37,0.08)] text-[#1A1F25] font-display font-extrabold text-xs sm:text-sm tracking-tight whitespace-nowrap shrink-0"
+            className="pointer-events-auto lg:hidden inline-flex items-center t-pill bg-[var(--sec-bg,var(--t-card))] px-4 min-h-[44px] border border-[var(--t-border)] shadow-[0_6px_20px_rgba(26,31,37,0.08)] text-[var(--t-ink)] font-display font-extrabold text-xs sm:text-sm tracking-tight whitespace-nowrap shrink-0"
           >
             <span>{fullName.split(' ').slice(0, 2).join(' ')}</span>
           </a>
@@ -77,10 +81,10 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
 
           <nav
             aria-label="Primary navigation"
-            className={`pointer-events-auto hidden lg:flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 border transition-shadow duration-200 ${
+            className={`pointer-events-auto hidden lg:flex items-center gap-1 t-pill bg-[var(--sec-bg,var(--t-card))] px-2.5 py-1.5 border transition-shadow duration-200 ${
               scrolled
-                ? 'border-[#D8DAC8] shadow-[0_12px_32px_rgba(26,31,37,0.12)]'
-                : 'border-[#E6E7D9] shadow-[0_8px_24px_rgba(26,31,37,0.08)]'
+                ? 'border-[var(--t-border-strong)] shadow-[0_12px_32px_rgba(26,31,37,0.12)]'
+                : 'border-[var(--t-border)] shadow-[0_8px_24px_rgba(26,31,37,0.08)]'
             }`}
           >
             {NAV_ITEMS.map((item) => {
@@ -91,10 +95,10 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex items-center justify-center rounded-full px-4 xl:px-5 min-h-[44px] text-[13px] font-semibold tracking-[0.04em] transition-colors duration-150 whitespace-nowrap ${
+                  className={`inline-flex items-center justify-center t-pill px-4 xl:px-5 min-h-[44px] text-[13px] font-semibold tracking-[0.04em] transition-colors duration-150 whitespace-nowrap ${
                     isActive
-                      ? 'bg-[#DEF4B4] text-[#1A1F25]'
-                      : 'text-[#1A1F25] hover:bg-[#F2F4E6] active:bg-[#E7EBD6]'
+                      ? 'bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)]'
+                      : 'text-[var(--t-ink)] hover:bg-[var(--t-canvas-soft)] active:bg-[var(--t-surface-alt)]'
                   }`}
                 >
                   {item.label}
@@ -107,7 +111,7 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
             <a
               href="#contact"
               onClick={(e) => handleNavClick(e, '#contact')}
-              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] active:scale-[0.98] text-[#1A1F25] font-display font-bold text-xs sm:text-[13px] tracking-[0.04em] px-3.5 sm:px-6 min-h-[44px] sm:min-h-[48px] shadow-[0_8px_22px_rgba(22,36,28,0.14)] transition-all duration-150 whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 t-pill bg-[var(--t-accent)] hover:bg-[var(--t-accent-hover)] active:scale-[0.98] text-[var(--t-on-accent)] font-display font-bold text-xs sm:text-[13px] tracking-[0.04em] px-3.5 sm:px-6 min-h-[44px] sm:min-h-[48px] shadow-[0_8px_22px_rgba(22,36,28,0.14)] transition-all duration-150 whitespace-nowrap"
             >
               <span>HIRE ME</span>
               <ArrowRightIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -119,7 +123,7 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-drawer"
-              className="lg:hidden inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#F2F4E6] active:bg-[#E7EBD6] border border-[#D8DAC8] text-[#1A1F25] font-semibold text-xs sm:text-sm px-3.5 sm:px-4 min-h-[44px] shadow-[0_6px_20px_rgba(26,31,37,0.08)] transition-colors whitespace-nowrap"
+              className="lg:hidden inline-flex items-center justify-center gap-1.5 t-pill bg-[var(--sec-bg,var(--t-card))] hover:bg-[var(--t-canvas-soft)] active:bg-[var(--t-surface-alt)] border border-[var(--t-border)] text-[var(--t-ink)] font-semibold text-xs sm:text-sm px-3.5 sm:px-4 min-h-[44px] shadow-[0_6px_20px_rgba(26,31,37,0.08)] transition-colors whitespace-nowrap"
             >
               {menuOpen ? (
                 <>
@@ -137,7 +141,7 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile navigation"
-            className="pointer-events-auto lg:hidden mt-3 rounded-2xl bg-white border border-[#DCDDCC] p-3 shadow-[0_20px_48px_rgba(26,31,37,0.16)]"
+            className="pointer-events-auto lg:hidden mt-3 t-card bg-[var(--sec-bg,var(--t-card))] border border-[var(--t-border)] p-3 shadow-[0_20px_48px_rgba(26,31,37,0.16)]"
           >
             <ul className="flex flex-col gap-1.5">
               {NAV_ITEMS.map((item) => {
@@ -150,13 +154,15 @@ export function Navbar({ activeSection, onNavigate, fullName }: NavbarProps) {
                       aria-current={isActive ? 'page' : undefined}
                       className={`flex items-center justify-between rounded-xl px-4 min-h-[46px] text-sm font-semibold tracking-[0.03em] transition-colors ${
                         isActive
-                          ? 'bg-[#DEF4B4] text-[#1A1F25]'
-                          : 'text-[#1A1F25] hover:bg-[#F5F5EB] active:bg-[#EAEBD9]'
+                          ? 'bg-[var(--t-accent-soft)] text-[var(--t-on-accent-soft)]'
+                          : 'text-[var(--t-ink)] hover:bg-[var(--t-canvas-soft)] active:bg-[var(--t-surface-alt)]'
                       }`}
                     >
                       <span>{item.label}</span>
                       {isActive && (
-                        <span className="text-xs font-medium text-[#476208]">Current</span>
+                        <span className="text-xs font-medium text-[var(--t-accent-text)]">
+                          Current
+                        </span>
                       )}
                     </a>
                   </li>

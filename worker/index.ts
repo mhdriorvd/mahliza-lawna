@@ -419,7 +419,41 @@ async function rewriteHtmlMeta(
     const baseOrigin = siteUrl || url.origin;
     const ogImage = rawOgImage ? resolveAbsoluteUrl(rawOgImage, baseOrigin) : '';
 
+    // Preload custom Google Fonts chosen in CMS so typography loads at first paint without flash.
+    const fontRe = /^[A-Za-z0-9 ]{2,48}$/;
+    let customFontsHref = '';
+    if (isRecord(parsed.theme)) {
+      const displayFont =
+        typeof parsed.theme.displayFont === 'string' && fontRe.test(parsed.theme.displayFont.trim())
+          ? parsed.theme.displayFont.trim()
+          : '';
+      const bodyFont =
+        typeof parsed.theme.bodyFont === 'string' && fontRe.test(parsed.theme.bodyFont.trim())
+          ? parsed.theme.bodyFont.trim()
+          : '';
+      const families = Array.from(new Set([displayFont, bodyFont].filter(Boolean)));
+      const isDefaultOnly =
+        families.length === 2 &&
+        families.includes('Plus Jakarta Sans') &&
+        families.includes('DM Sans');
+      if (families.length > 0 && !isDefaultOnly) {
+        const query = families
+          .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, '+')}:wght@400;500;600;700;800`)
+          .join('&');
+        customFontsHref = `https://fonts.googleapis.com/css2?${query}&display=swap`;
+      }
+    }
+
     return new HTMLRewriter()
+      .on('head', {
+        element(el) {
+          if (customFontsHref) {
+            el.append(`<link id="portfolio-theme-fonts" rel="stylesheet" href="${customFontsHref}" />`, {
+              html: true,
+            });
+          }
+        },
+      })
       .on('title', {
         element(el) {
           if (title) el.setInnerContent(title);

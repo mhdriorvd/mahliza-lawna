@@ -1,12 +1,17 @@
 import type { PortfolioContent } from '../types/cms';
+import { DEFAULT_PORTFOLIO_THEME } from '../utils/theme';
 
 export const DEFAULT_PORTFOLIO_CONTENT: PortfolioContent = {
+  theme: DEFAULT_PORTFOLIO_THEME,
   meta: {
     siteTitle: 'Mahliza Lawna Sembiring | Operations, Management & Client Relations Portfolio',
     siteDescription:
       'Portfolio of Mahliza Lawna Sembiring, A.Md. Par, Management student at Binus University, Universitas Sumatera Utara graduate (GPA 3.81), and International Tour Leader across Malaysia, Singapore, and Thailand.',
     ogImage: '/images/mahliza-hero.jpg',
     siteUrl: '',
+    footerTitle: 'Mahliza Lawna Sembiring, A.Md. Par',
+    footerSubtext: '© 2026 Mahliza Lawna Sembiring. All rights reserved.',
+    showFooterNav: true,
     showFooterAdminLink: false,
     availabilityLabel: 'Open for Full-Time Roles',
     fullName: 'Mahliza Lawna Sembiring',
@@ -64,26 +69,24 @@ export const DEFAULT_PORTFOLIO_CONTENT: PortfolioContent = {
       'Administration & Event Management',
     ],
     skillsCategoryLabel: 'Skills & Capabilities',
-    skillsHeading: 'Hard Skills & Soft Skills',
+    skillsHeading: 'Hard Skills & Software',
     hardSkillsLabel: 'Hard Skills',
     hardSkills: [
-      'Microsoft Office',
-      'Microsoft Word',
-      'Microsoft PowerPoint',
-      'Google Workspace',
       'Vendor & Logistics Coordination',
       'Participant Data & Documentation',
       'Itinerary & Event Operations',
       'Promotional Flyers & Video Recaps',
+      'Client & Guest Reception',
+      'Cross-Border Group Leadership',
     ],
-    softSkillsLabel: 'Soft Skills',
-    softSkills: [
-      'Leadership',
-      'Team Collaboration',
-      'Professional Communication',
-      'Time Discipline',
-      'Public Speaking',
-      'Guest Service & Reception',
+    softwareLabel: 'Software',
+    softwareItems: [
+      { id: 'sw-word', name: 'Microsoft Word', presetLogo: 'ms-word', rating: 5 },
+      { id: 'sw-ppt', name: 'Microsoft PowerPoint', presetLogo: 'ms-powerpoint', rating: 5 },
+      { id: 'sw-excel', name: 'Microsoft Excel', presetLogo: 'ms-excel', rating: 4 },
+      { id: 'sw-gws', name: 'Google Workspace', presetLogo: 'google-workspace', rating: 5 },
+      { id: 'sw-canva', name: 'Canva', presetLogo: 'canva', rating: 4 },
+      { id: 'sw-capcut', name: 'CapCut', presetLogo: 'capcut', rating: 4 },
     ],
     languagesCategoryLabel: 'Multilingual Advantage',
     languagesHeading: 'Three Working Languages',
@@ -109,11 +112,27 @@ export const DEFAULT_PORTFOLIO_CONTENT: PortfolioContent = {
     ],
     teamworkCategoryLabel: 'Work Style',
     teamworkHeading: 'How I Work With Teams',
-    coreCompetencies: [
-      'Structured pre-event checklists: verify itineraries, rooms, and vendor readiness ahead of schedule.',
-      'Calm field problem-solving: adapt smoothly to transit delays or guest requests without disrupting the group.',
-      'Clear cross-team updates: keep guides, drivers, committees, and clients aligned on timing and next steps.',
-      'Consistent documentation: maintain neat participant records, schedules, and post-event recap reports.',
+    workStyleItems: [
+      {
+        id: 'ws-1',
+        title: 'Structured pre-event checklists',
+        description: 'Verify itineraries, rooms, and vendor readiness ahead of schedule.',
+      },
+      {
+        id: 'ws-2',
+        title: 'Calm field problem-solving',
+        description: 'Adapt smoothly to transit delays or guest requests without disrupting the group.',
+      },
+      {
+        id: 'ws-3',
+        title: 'Clear cross-team updates',
+        description: 'Keep guides, drivers, committees, and clients aligned on timing and next steps.',
+      },
+      {
+        id: 'ws-4',
+        title: 'Consistent documentation',
+        description: 'Maintain neat participant records, schedules, and post-event recap reports.',
+      },
     ],
   },
   education: {

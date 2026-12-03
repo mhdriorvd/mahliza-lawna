@@ -1,6 +1,7 @@
 interface FooterProps {
-  fullName: string;
-  credentials: string;
+  footerTitle: string;
+  footerSubtext: string;
+  showNavLinks: boolean;
   showAdminLink: boolean;
   onNavigate: (selector: string) => void;
   onOpenAdmin: () => void;
@@ -16,48 +17,74 @@ const FOOTER_LINKS = [
 ] as const;
 
 export function Footer({
-  fullName,
-  credentials,
+  footerTitle,
+  footerSubtext,
+  showNavLinks,
   showAdminLink,
   onNavigate,
   onOpenAdmin,
 }: FooterProps) {
+  const hasRightNav = showNavLinks || showAdminLink;
+
   return (
-    <footer className="on-dark bg-[#111C16] text-[#C8D4CC] border-t border-[#213328]">
-      <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+    <footer
+      data-theme-section="footer"
+      className="on-dark bg-[var(--sec-bg,var(--t-dark-deep))] text-[var(--t-on-dark-muted)] border-t border-[var(--t-dark-border)]"
+    >
+      <div
+        className={`mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 py-10 flex flex-col md:flex-row gap-6 ${
+          hasRightNav
+            ? 'items-start md:items-center justify-between'
+            : 'items-center justify-center text-center'
+        }`}
+      >
         <div>
-          <p className="font-display font-extrabold text-base text-[#F5F5EB]">
-            {fullName}, {credentials}
-          </p>
-          <p className="mt-1 text-xs text-[#C8D4CC]">
-            &copy; {new Date().getFullYear()} {fullName}. All rights reserved.
-          </p>
+          {footerTitle.trim() && (
+            <p className="whitespace-pre-line font-display font-extrabold text-base text-[var(--t-on-dark)]">
+              {footerTitle}
+            </p>
+          )}
+          {footerSubtext.trim() && (
+            <p
+              className={`${
+                footerTitle.trim() ? 'mt-1' : ''
+              } whitespace-pre-line text-xs leading-relaxed text-[var(--t-on-dark-muted)]`}
+            >
+              {footerSubtext}
+            </p>
+          )}
         </div>
 
-        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {FOOTER_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(link.href);
-              }}
-              className="inline-flex items-center min-h-[44px] px-1 text-sm font-medium text-[#C8D4CC] hover:text-[#BFF16A] transition-colors"
-            >
-              {link.label}
-            </a>
-          ))}
-          {showAdminLink && (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-[#BFF16A] hover:underline underline-offset-4"
-            >
-              CMS Admin
-            </button>
-          )}
-        </nav>
+        {hasRightNav && (
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1"
+          >
+            {showNavLinks &&
+              FOOTER_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(link.href);
+                  }}
+                  className="inline-flex items-center min-h-[44px] px-1 text-sm font-medium text-[var(--t-on-dark-muted)] hover:text-[var(--t-accent)] transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
+            {showAdminLink && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-[var(--t-accent)] hover:underline underline-offset-4"
+              >
+                CMS Admin
+              </button>
+            )}
+          </nav>
+        )}
       </div>
     </footer>
   );

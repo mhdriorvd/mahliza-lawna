@@ -76,6 +76,42 @@
   .on-dark :where(a, button, input, textarea, select, [tabindex]):focus-visible {
     outline-color: #bff16a;
   }
+
+  .portfolio-themed {
+    font-family: var(--font-sans);
+    background-color: var(--t-canvas, #f5f5eb);
+    color: var(--t-ink, #1a1f25);
+  }
+
+  .portfolio-themed :where(h1, h2, h3, h4),
+  .portfolio-themed .font-display {
+    font-family: var(--font-display);
+  }
+
+  .portfolio-themed :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline-color: var(--t-accent-text, #476208);
+  }
+
+  .portfolio-themed .on-dark :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline-color: var(--t-accent, #bff16a);
+  }
+}
+
+.t-card {
+  border-radius: var(--t-radius-card, 1.5rem);
+}
+
+.t-panel {
+  border-radius: var(--t-radius-panel, 1.75rem);
+}
+
+.t-pill {
+  border-radius: var(--t-radius-pill, 9999px);
+}
+
+.t-section-top {
+  border-top-left-radius: var(--t-radius-section, 2.75rem);
+  border-top-right-radius: var(--t-radius-section, 2.75rem);
 }
 
 .skip-link {
@@ -83,8 +119,8 @@
   top: -100px;
   left: 1rem;
   z-index: 100;
-  background-color: #1a1f25;
-  color: #f5f5eb;
+  background-color: var(--t-ink, #1a1f25);
+  color: var(--t-canvas, #f5f5eb);
   padding: 0.75rem 1.25rem;
   border-radius: 9999px;
   font-weight: 600;
@@ -99,14 +135,14 @@
 
 /* Frosted glass restricted to the two desktop hero highlight cards. */
 .hero-glass-card {
-  background: rgba(245, 245, 235, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: color-mix(in srgb, var(--sec-surface, var(--t-canvas, #f5f5eb)) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--t-card, #ffffff) 78%, transparent);
   box-shadow: 0 14px 36px rgba(17, 28, 22, 0.16);
 }
 
 @supports (backdrop-filter: blur(14px)) {
   .hero-glass-card {
-    background: rgba(245, 245, 235, 0.84);
+    background: color-mix(in srgb, var(--sec-surface, var(--t-canvas, #f5f5eb)) 84%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }

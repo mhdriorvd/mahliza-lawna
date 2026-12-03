@@ -154,7 +154,8 @@ export function ContactSection({
     <section
       id="contact"
       ref={sectionRef}
-      className="on-dark relative bg-[#16241C] text-[#F5F5EB] rounded-t-[2.25rem] sm:rounded-t-[3.25rem] py-16 sm:py-22 lg:py-28 overflow-hidden"
+      data-theme-section="contact"
+      className="on-dark relative bg-[var(--sec-bg,var(--t-dark))] text-[var(--t-on-dark)] t-section-top py-16 sm:py-22 lg:py-28 overflow-hidden"
     >
       {/* Subtle orbital arc repeating the Hero motif without overpowering text */}
       <svg
@@ -169,7 +170,7 @@ export function ContactSection({
           rx="400"
           ry="165"
           transform="rotate(-12 450 210)"
-          stroke="#BFF16A"
+          stroke="var(--t-accent)"
           strokeWidth="1.4"
         />
       </svg>
@@ -178,13 +179,13 @@ export function ContactSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Direct recruiter channels */}
           <div className="lg:col-span-6">
-            <p className="contact-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[#BFF16A]">
+            <p className="contact-reveal font-display font-bold text-xs tracking-[0.14em] uppercase text-[var(--t-accent)]">
               05 / {contact.sectionLabel}
             </p>
-            <h2 className="contact-reveal mt-3 font-display font-extrabold tracking-[-0.025em] leading-[1.08] text-[clamp(2rem,4.4vw,3.35rem)] text-[#F5F5EB]">
+            <h2 className="contact-reveal mt-3 font-display font-extrabold tracking-[-0.025em] leading-[1.08] text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--t-on-dark)]">
               {contact.heading}
             </h2>
-            <p className="contact-reveal mt-5 max-w-[48ch] text-[15.5px] leading-[1.7] text-[#C8D4CC]">
+            <p className="contact-reveal mt-5 max-w-[48ch] text-[15.5px] leading-[1.7] text-[var(--t-on-dark-muted)]">
               {contact.intro}
             </p>
 
@@ -194,7 +195,7 @@ export function ContactSection({
                   href={safeCvUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] active:scale-[0.98] text-[#1A1F25] font-display font-bold text-sm px-6 min-h-[50px] transition-all"
+                  className="inline-flex items-center justify-center gap-2.5 t-pill bg-[var(--t-accent)] hover:bg-[var(--t-accent-hover)] active:scale-[0.98] text-[var(--t-on-accent)] font-display font-bold text-sm px-6 min-h-[50px] transition-all"
                 >
                   <DocumentIcon className="w-4 h-4" />
                   <span>{cvButtonLabel}</span>
@@ -204,7 +205,7 @@ export function ContactSection({
                 <button
                   type="button"
                   onClick={onOpenCv}
-                  className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] active:scale-[0.98] text-[#1A1F25] font-display font-bold text-sm px-6 min-h-[50px] transition-all"
+                  className="inline-flex items-center justify-center gap-2.5 t-pill bg-[var(--t-accent)] hover:bg-[var(--t-accent-hover)] active:scale-[0.98] text-[var(--t-on-accent)] font-display font-bold text-sm px-6 min-h-[50px] transition-all"
                 >
                   <DocumentIcon className="w-4 h-4" />
                   <span>{cvButtonLabel}</span>
@@ -214,16 +215,16 @@ export function ContactSection({
 
             <div className="contact-reveal mt-9 space-y-3.5">
               {safeEmail && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1E3127] border border-[#2C4437] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--t-dark-card)] border border-[var(--t-dark-border)] p-4">
                   <a
                     href={`mailto:${safeEmail}`}
-                    className="flex items-center gap-3.5 min-h-[44px] text-[#F5F5EB] hover:text-[#BFF16A] transition-colors"
+                    className="flex items-center gap-3.5 min-h-[44px] text-[var(--t-on-dark)] hover:text-[var(--t-accent)] transition-colors"
                   >
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#273E32] text-[#BFF16A] shrink-0">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--t-dark-pill)] text-[var(--t-accent)] shrink-0">
                       <MailIcon className="w-5 h-5" />
                     </span>
                     <div>
-                      <span className="block text-xs text-[#C8D4CC]">Email</span>
+                      <span className="block text-xs text-[var(--t-on-dark-muted)]">Email</span>
                       <span className="font-semibold text-sm sm:text-base break-all">
                         {safeEmail}
                       </span>
@@ -232,11 +233,11 @@ export function ContactSection({
                   <button
                     type="button"
                     onClick={() => void handleCopyEmail()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#273E32] hover:bg-[#324F40] text-[#F5F5EB] text-xs font-semibold px-4 min-h-[44px] transition-colors"
+                    className="inline-flex items-center gap-1.5 t-pill bg-[var(--t-dark-pill)] hover:bg-[var(--t-dark-card-hover)] text-[var(--t-on-dark)] text-xs font-semibold px-4 min-h-[44px] transition-colors"
                   >
                     {copiedEmail ? (
                       <>
-                        <CheckIcon className="w-4 h-4 text-[#BFF16A]" />
+                        <CheckIcon className="w-4 h-4 text-[var(--t-accent)]" />
                         <span>Copied</span>
                       </>
                     ) : (
@@ -251,20 +252,22 @@ export function ContactSection({
                   href={`https://wa.me/${safeWhatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--t-dark-card)] hover:bg-[var(--t-dark-card-hover)] border border-[var(--t-dark-border)] p-4 text-[var(--t-on-dark)] transition-colors"
                 >
                   <div className="flex items-center gap-3.5">
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#273E32] text-[#BFF16A] shrink-0">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--t-dark-pill)] text-[var(--t-accent)] shrink-0">
                       <PhoneIcon className="w-5 h-5" />
                     </span>
                     <div>
-                      <span className="block text-xs text-[#C8D4CC]">WhatsApp / Phone</span>
+                      <span className="block text-xs text-[var(--t-on-dark-muted)]">
+                        WhatsApp / Phone
+                      </span>
                       <span className="font-semibold text-sm sm:text-base">
                         {contact.phoneDisplay}
                       </span>
                     </div>
                   </div>
-                  <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                  <ArrowUpRightIcon className="w-4 h-4 text-[var(--t-accent)] shrink-0" />
                 </a>
               )}
 
@@ -274,13 +277,13 @@ export function ContactSection({
                     href={safeInstagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--t-dark-card)] hover:bg-[var(--t-dark-card-hover)] border border-[var(--t-dark-border)] p-4 text-[var(--t-on-dark)] transition-colors"
                   >
                     <div>
-                      <span className="block text-xs text-[#C8D4CC]">Instagram</span>
+                      <span className="block text-xs text-[var(--t-on-dark-muted)]">Instagram</span>
                       <span className="font-semibold text-sm">{contact.instagramHandle}</span>
                     </div>
-                    <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                    <ArrowUpRightIcon className="w-4 h-4 text-[var(--t-accent)] shrink-0" />
                   </a>
                 )}
 
@@ -289,15 +292,15 @@ export function ContactSection({
                     href={safeLinkedinUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] hover:bg-[#243B2F] border border-[#2C4437] p-4 text-[#F5F5EB] transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--t-dark-card)] hover:bg-[var(--t-dark-card-hover)] border border-[var(--t-dark-border)] p-4 text-[var(--t-on-dark)] transition-colors"
                   >
                     <div>
-                      <span className="block text-xs text-[#C8D4CC]">LinkedIn</span>
+                      <span className="block text-xs text-[var(--t-on-dark-muted)]">LinkedIn</span>
                       <span className="font-semibold text-sm">
                         {contact.linkedinHandle.trim() || 'mahlizalahwa'}
                       </span>
                     </div>
-                    <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                    <ArrowUpRightIcon className="w-4 h-4 text-[var(--t-accent)] shrink-0" />
                   </a>
                 ) : (
                   <button
@@ -305,22 +308,22 @@ export function ContactSection({
                     disabled
                     aria-disabled="true"
                     title="Tambahkan LinkedIn Profile URL di CMS"
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#1E3127] border border-[#2C4437] p-4 text-left text-[#F5F5EB] cursor-default"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--t-dark-card)] border border-[var(--t-dark-border)] p-4 text-left text-[var(--t-on-dark)] cursor-default"
                   >
                     <div>
-                      <span className="block text-xs text-[#C8D4CC]">LinkedIn</span>
+                      <span className="block text-xs text-[var(--t-on-dark-muted)]">LinkedIn</span>
                       <span className="font-semibold text-sm">
                         {contact.linkedinHandle.trim() || 'mahlizalahwa'}
                       </span>
                     </div>
-                    <ArrowUpRightIcon className="w-4 h-4 text-[#BFF16A] shrink-0" />
+                    <ArrowUpRightIcon className="w-4 h-4 text-[var(--t-accent)] shrink-0" />
                   </button>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Solid white form card for maximum readability and WCAG AA contrast */}
+          {/* Solid light form card for maximum readability and WCAG AA contrast */}
           <div className="contact-reveal lg:col-span-6">
             <form
               noValidate
@@ -328,19 +331,19 @@ export function ContactSection({
                 e.preventDefault();
                 handleSubmitChannel('whatsapp');
               }}
-              className="rounded-3xl bg-white text-[#1A1F25] p-6 sm:p-8 shadow-[0_24px_60px_rgba(9,16,12,0.32)]"
+              className="t-card bg-[var(--t-card)] text-[var(--t-ink)] p-6 sm:p-8 shadow-[0_24px_60px_rgba(9,16,12,0.32)]"
             >
-              <h3 className="font-display font-extrabold text-2xl text-[#1A1F25]">
+              <h3 className="font-display font-extrabold text-2xl text-[var(--t-ink)]">
                 Send an Interview or Hiring Message
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#47524C]">
+              <p className="mt-2 text-sm leading-relaxed text-[var(--t-muted)]">
                 Fill in the details below and choose WhatsApp or Email to send your pre-formatted
                 message immediately.
               </p>
 
               <div className="mt-6 space-y-4">
                 <div>
-                  <label htmlFor="contact-name" className="block text-sm font-semibold text-[#1A1F25]">
+                  <label htmlFor="contact-name" className="block text-sm font-semibold text-[var(--t-ink)]">
                     Your Name <span className="text-[#9E2A2B]" aria-hidden="true">*</span>
                   </label>
                   <input
@@ -357,8 +360,10 @@ export function ContactSection({
                     placeholder="Your name"
                     aria-invalid={Boolean(errors.name)}
                     aria-describedby={errors.name ? 'contact-name-error' : undefined}
-                    className={`mt-1.5 w-full rounded-xl border bg-[#FAF9F2] px-4 min-h-[48px] text-[15px] text-[#1A1F25] placeholder:text-[#5E6963] transition-colors ${
-                      errors.name ? 'border-[#9E2A2B]' : 'border-[#CFD2BF] focus:border-[#476208]'
+                    className={`mt-1.5 w-full rounded-xl border bg-[var(--t-canvas-soft)] px-4 min-h-[48px] text-[15px] text-[var(--t-ink)] placeholder:text-[var(--t-muted)] transition-colors ${
+                      errors.name
+                        ? 'border-[#9E2A2B]'
+                        : 'border-[var(--t-border-strong)] focus:border-[var(--t-accent-text)]'
                     }`}
                   />
                   {errors.name && (
@@ -370,7 +375,7 @@ export function ContactSection({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="contact-company" className="block text-sm font-semibold text-[#1A1F25]">
+                    <label htmlFor="contact-company" className="block text-sm font-semibold text-[var(--t-ink)]">
                       Company / Organization
                     </label>
                     <input
@@ -381,12 +386,12 @@ export function ContactSection({
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       placeholder="Optional"
-                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] focus:border-[#476208] bg-[#FAF9F2] px-4 min-h-[48px] text-[15px] text-[#1A1F25] placeholder:text-[#5E6963]"
+                      className="mt-1.5 w-full rounded-xl border border-[var(--t-border-strong)] focus:border-[var(--t-accent-text)] bg-[var(--t-canvas-soft)] px-4 min-h-[48px] text-[15px] text-[var(--t-ink)] placeholder:text-[var(--t-muted)]"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="contact-role" className="block text-sm font-semibold text-[#1A1F25]">
+                    <label htmlFor="contact-role" className="block text-sm font-semibold text-[var(--t-ink)]">
                       Role or Topic
                     </label>
                     <input
@@ -396,13 +401,13 @@ export function ContactSection({
                       value={roleTopic}
                       onChange={(e) => setRoleTopic(e.target.value)}
                       placeholder="e.g. Operations Coordinator"
-                      className="mt-1.5 w-full rounded-xl border border-[#CFD2BF] focus:border-[#476208] bg-[#FAF9F2] px-4 min-h-[48px] text-[15px] text-[#1A1F25] placeholder:text-[#5E6963]"
+                      className="mt-1.5 w-full rounded-xl border border-[var(--t-border-strong)] focus:border-[var(--t-accent-text)] bg-[var(--t-canvas-soft)] px-4 min-h-[48px] text-[15px] text-[var(--t-ink)] placeholder:text-[var(--t-muted)]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="contact-message" className="block text-sm font-semibold text-[#1A1F25]">
+                  <label htmlFor="contact-message" className="block text-sm font-semibold text-[var(--t-ink)]">
                     Message <span className="text-[#9E2A2B]" aria-hidden="true">*</span>
                   </label>
                   <textarea
@@ -418,8 +423,10 @@ export function ContactSection({
                     placeholder="Share role details, interview schedule, or questions..."
                     aria-invalid={Boolean(errors.message)}
                     aria-describedby={errors.message ? 'contact-message-error' : undefined}
-                    className={`mt-1.5 w-full rounded-xl border bg-[#FAF9F2] p-4 text-[15px] text-[#1A1F25] placeholder:text-[#5E6963] resize-y ${
-                      errors.message ? 'border-[#9E2A2B]' : 'border-[#CFD2BF] focus:border-[#476208]'
+                    className={`mt-1.5 w-full rounded-xl border bg-[var(--t-canvas-soft)] p-4 text-[15px] text-[var(--t-ink)] placeholder:text-[var(--t-muted)] resize-y ${
+                      errors.message
+                        ? 'border-[#9E2A2B]'
+                        : 'border-[var(--t-border-strong)] focus:border-[var(--t-accent-text)]'
                     }`}
                   />
                   {errors.message && (
@@ -433,7 +440,7 @@ export function ContactSection({
               <div className="mt-6 flex flex-wrap gap-3">
                 <button
                   type="submit"
-                  className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] active:scale-[0.98] text-[#1A1F25] font-display font-bold text-sm px-5 min-h-[50px] transition-all"
+                  className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 t-pill bg-[var(--t-accent)] hover:bg-[var(--t-accent-hover)] active:scale-[0.98] text-[var(--t-on-accent)] font-display font-bold text-sm px-5 min-h-[50px] transition-all"
                 >
                   <span>Send via WhatsApp</span>
                   <ArrowUpRightIcon className="w-4 h-4" />
@@ -441,7 +448,7 @@ export function ContactSection({
                 <button
                   type="button"
                   onClick={() => handleSubmitChannel('email')}
-                  className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 rounded-full bg-[#16241C] hover:bg-[#22362B] active:scale-[0.98] text-[#F5F5EB] font-display font-bold text-sm px-5 min-h-[50px] transition-all"
+                  className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 t-pill bg-[var(--t-dark)] hover:bg-[var(--t-dark-hover)] active:scale-[0.98] text-[var(--t-on-dark)] font-display font-bold text-sm px-5 min-h-[50px] transition-all"
                 >
                   <span>Open in Email</span>
                 </button>
@@ -451,7 +458,7 @@ export function ContactSection({
                 <button
                   type="button"
                   onClick={() => void handleCopyFormattedMessage()}
-                  className="inline-flex items-center min-h-[44px] text-xs font-semibold text-[#476208] hover:text-[#1A1F25] underline underline-offset-4 px-1"
+                  className="inline-flex items-center min-h-[44px] text-xs font-semibold text-[var(--t-accent-text)] hover:text-[var(--t-ink)] underline underline-offset-4 px-1"
                 >
                   {copiedMessage ? 'Formatted message copied' : 'Copy formatted message instead'}
                 </button>
@@ -461,9 +468,9 @@ export function ContactSection({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#DEF4B4] px-4 py-3 text-sm font-semibold text-[#1A1F25]"
+                  className="mt-4 flex items-start gap-2.5 rounded-xl bg-[var(--t-accent-soft)] px-4 py-3 text-sm font-semibold text-[var(--t-on-accent-soft)]"
                 >
-                  <CheckIcon className="w-5 h-5 text-[#476208] shrink-0 mt-0.5" />
+                  <CheckIcon className="w-5 h-5 text-[var(--t-accent-text)] shrink-0 mt-0.5" />
                   <span>{submittedNotice}</span>
                 </div>
               )}

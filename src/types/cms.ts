@@ -12,11 +12,49 @@ export type PortfolioIconId =
   | 'megaphone'
   | 'microphone'
   | 'calendar'
-  | 'clipboard';
+  | 'clipboard'
+  | 'chartBar'
+  | 'trendingUp'
+  | 'wallet'
+  | 'building'
+  | 'handshake'
+  | 'target'
+  | 'hotel'
+  | 'utensils'
+  | 'coffee'
+  | 'truck'
+  | 'camera'
+  | 'video'
+  | 'palette'
+  | 'penTool'
+  | 'sparkles'
+  | 'music'
+  | 'bookOpen'
+  | 'share'
+  | 'code'
+  | 'laptop'
+  | 'smartphone'
+  | 'database'
+  | 'cpu'
+  | 'shield'
+  | 'wrench'
+  | 'layers'
+  | 'rocket'
+  | 'lightbulb'
+  | 'heart'
+  | 'stethoscope'
+  | 'scale'
+  | 'home'
+  | 'leaf'
+  | 'star'
+  | 'checkBadge'
+  | 'message';
 
 export interface HeroHighlightCard {
   id: string;
   icon: PortfolioIconId;
+  iconBg?: string;
+  iconColor?: string;
   title: string;
   description: string;
   targetSection: '#education' | '#experience' | '#personal' | '#gallery' | '#contact';
@@ -29,10 +67,100 @@ export interface LanguageItem {
   context: string;
 }
 
+export interface WorkStyleItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export type SoftwareLogoPresetId =
+  | 'ms-office'
+  | 'ms-word'
+  | 'ms-excel'
+  | 'ms-powerpoint'
+  | 'google-workspace'
+  | 'google-docs'
+  | 'google-sheets'
+  | 'canva'
+  | 'capcut'
+  | 'figma'
+  | 'notion'
+  | 'photoshop'
+  | 'illustrator'
+  | 'premiere'
+  | 'trello'
+  | 'slack'
+  | 'zoom'
+  | 'vscode'
+  | 'sap'
+  | 'generic';
+
+export type LogoFitMode = 'contain' | 'cover';
+export type LogoShape = 'rounded' | 'circle' | 'square' | 'none';
+export type LogoBgMode = 'auto' | 'white' | 'transparent' | 'dark';
+export type LogoPadding = 'none' | 'sm' | 'md';
+export type LogoSizePreset = 'sm' | 'md' | 'lg';
+
+export interface LogoDisplayStyle {
+  size?: LogoSizePreset;
+  shape?: LogoShape;
+  bg?: LogoBgMode;
+  fit?: LogoFitMode;
+  padding?: LogoPadding;
+  zoom?: number;
+}
+
+export interface SoftwareItem {
+  id: string;
+  name: string;
+  presetLogo?: SoftwareLogoPresetId;
+  customLogo?: string;
+  logoStyle?: LogoDisplayStyle;
+  rating: number;
+}
+
+export type ThemeRadiusStyle = 'rounded' | 'balanced' | 'sharp';
+
+export type ThemeSectionKey =
+  | 'navbar'
+  | 'hero'
+  | 'personal'
+  | 'education'
+  | 'experience'
+  | 'gallery'
+  | 'contact'
+  | 'footer';
+
+export interface SectionColorOverrides {
+  bg?: string;
+  heading?: string;
+  body?: string;
+  surface?: string;
+  accent?: string;
+}
+
+export interface PortfolioTheme {
+  displayFont: string;
+  bodyFont: string;
+  radiusStyle: ThemeRadiusStyle;
+  colors: {
+    canvas: string;
+    surfaceAlt: string;
+    card: string;
+    dark: string;
+    accent: string;
+    accentText: string;
+    ink: string;
+    muted: string;
+  };
+  sections: Record<ThemeSectionKey, SectionColorOverrides>;
+}
+
 export interface EducationItem {
   id: string;
   institution: string;
   logo?: string;
+  logoStyle?: LogoDisplayStyle;
   degree: string;
   faculty: string;
   period: string;
@@ -65,11 +193,15 @@ export interface GalleryItem {
 }
 
 export interface PortfolioContent {
+  theme: PortfolioTheme;
   meta: {
     siteTitle: string;
     siteDescription: string;
     ogImage: string;
     siteUrl: string;
+    footerTitle: string;
+    footerSubtext: string;
+    showFooterNav: boolean;
     showFooterAdminLink: boolean;
     availabilityLabel: string;
     fullName: string;
@@ -102,14 +234,17 @@ export interface PortfolioContent {
     skillsHeading: string;
     hardSkillsLabel: string;
     hardSkills: string[];
-    softSkillsLabel: string;
-    softSkills: string[];
+    softwareLabel: string;
+    softwareItems: SoftwareItem[];
+    softSkillsLabel?: string;
+    softSkills?: string[];
     languagesCategoryLabel: string;
     languagesHeading: string;
     languages: LanguageItem[];
     teamworkCategoryLabel: string;
     teamworkHeading: string;
-    coreCompetencies: string[];
+    workStyleItems: WorkStyleItem[];
+    coreCompetencies?: string[];
     softwareTools?: string[];
   };
   education: {

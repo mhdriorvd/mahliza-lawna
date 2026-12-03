@@ -145,7 +145,7 @@ function PortfolioApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5EB] text-[#1A1F25]">
+    <div className="portfolio-themed min-h-screen bg-[var(--t-canvas)] text-[var(--t-ink)]">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -195,7 +195,10 @@ function PortfolioApp() {
 
         <GallerySection gallery={content.gallery} />
 
-        <div className="bg-[#ECECE0]">
+        <div
+          data-theme-section="contact-bridge"
+          className="bg-[var(--sec-bridge-bg,var(--t-surface-alt))]"
+        >
           <ContactSection
             contact={content.contact}
             fullName={content.meta.fullName}
@@ -207,8 +210,9 @@ function PortfolioApp() {
       </main>
 
       <Footer
-        fullName={content.meta.fullName}
-        credentials={content.meta.credentials}
+        footerTitle={content.meta.footerTitle}
+        footerSubtext={content.meta.footerSubtext}
+        showNavLinks={content.meta.showFooterNav}
         showAdminLink={content.meta.showFooterAdminLink}
         onNavigate={scrollToTarget}
         onOpenAdmin={openAdmin}

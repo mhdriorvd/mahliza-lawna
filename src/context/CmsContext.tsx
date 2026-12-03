@@ -9,6 +9,7 @@ import {
 import { DEFAULT_PORTFOLIO_CONTENT } from '../data/defaultContent';
 import type { PortfolioContent } from '../types/cms';
 import { isValidPortfolioContent, normalizePortfolioContent } from '../utils/contentValidation';
+import { buildGoogleFontsUrl, buildThemeCss } from '../utils/theme';
 
 const LOCAL_STORAGE_KEY = 'mahliza_portfolio_cms_v1';
 
@@ -228,6 +229,36 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     content.meta.siteUrl,
     content.meta.fullName,
   ]);
+
+  useEffect(() => {
+    const theme = content.theme;
+    const styleId = 'portfolio-theme-vars';
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = buildThemeCss(theme, '.portfolio-themed');
+
+    const fontsUrl = buildGoogleFontsUrl(theme.displayFont, theme.bodyFont);
+    const linkId = 'portfolio-theme-fonts';
+    let linkEl = document.getElementById(linkId) as HTMLLinkElement | null;
+    if (!linkEl) {
+      linkEl = document.createElement('link');
+      linkEl.id = linkId;
+      linkEl.rel = 'stylesheet';
+      document.head.appendChild(linkEl);
+    }
+    if (linkEl.href !== fontsUrl) {
+      linkEl.href = fontsUrl;
+    }
+
+    const themeColorMeta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColorMeta && theme.colors.canvas) {
+      themeColorMeta.setAttribute('content', theme.colors.canvas);
+    }
+  }, [content.theme]);
 
   const authenticateDevCms = useCallback(async (passcode: string): Promise<AuthResult> => {
     try {

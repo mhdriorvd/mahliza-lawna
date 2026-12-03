@@ -423,6 +423,7 @@ export function GallerySection({ gallery }: GallerySectionProps) {
     <section
       id="gallery"
       ref={sectionRef}
+      data-theme-section="gallery"
       aria-roledescription="carousel"
       aria-label="Photo gallery slider"
       onKeyDown={(event) => {
@@ -437,18 +438,18 @@ export function GallerySection({ gallery }: GallerySectionProps) {
           goPrev();
         }
       }}
-      className="relative bg-[#ECECE0] border-t border-[#DADBCA] py-16 sm:py-22 lg:py-28 overflow-x-clip"
+      className="relative bg-[var(--sec-bg,var(--t-surface-alt))] border-t border-[var(--t-border)] py-16 sm:py-22 lg:py-28 overflow-x-clip"
     >
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
-        <p className="gallery-entrance font-display font-bold text-xs tracking-[0.14em] uppercase text-[#476208]">
+        <p className="gallery-entrance font-display font-bold text-xs tracking-[0.14em] uppercase text-[var(--t-accent-text)]">
           04 / {gallery.sectionLabel}
         </p>
         <div className="mx-auto mt-3 max-w-4xl text-center">
-          <h2 className="gallery-entrance whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[#1A1F25]">
+          <h2 className="gallery-entrance whitespace-pre-line font-display font-extrabold tracking-[-0.025em] leading-[1.1] text-[clamp(1.9rem,4vw,3.05rem)] text-[var(--t-ink)]">
             {gallery.heading}
           </h2>
           {gallery.intro.trim() && (
-            <p className="gallery-entrance mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[#47524C] text-justify [text-align-last:center]">
+            <p className="gallery-entrance mx-auto mt-4 max-w-3xl whitespace-pre-line text-[15.5px] leading-[1.7] text-[var(--t-muted)] text-justify [text-align-last:center]">
               {gallery.intro}
             </p>
           )}
@@ -457,11 +458,11 @@ export function GallerySection({ gallery }: GallerySectionProps) {
 
       {count === 0 || !activeItem ? (
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
-          <div className="mt-10 rounded-3xl bg-white border border-[#D8DAC8] p-8 text-center">
-            <p className="font-display font-bold text-lg text-[#1A1F25]">
+          <div className="mt-10 t-card bg-[var(--t-card)] border border-[var(--t-border)] p-8 text-center">
+            <p className="font-display font-bold text-lg text-[var(--t-ink)]">
               No gallery photos published yet.
             </p>
-            <p className="mt-2 text-sm text-[#47524C]">
+            <p className="mt-2 text-sm text-[var(--t-muted)]">
               Upload or add gallery photos in the CMS admin panel under the Gallery tab.
             </p>
           </div>
@@ -475,16 +476,16 @@ export function GallerySection({ gallery }: GallerySectionProps) {
             onTouchEnd={handleTouchEnd}
             className="gallery-entrance relative mt-10 lg:mt-14 w-full overflow-hidden py-2 select-none"
           >
-            {/* Subtle edge fade on desktop so peeking cards glide smoothly in and out */}
+            {/* Subtle edge fade on desktop matching gallery background so peeking cards glide smoothly */}
             {count > 1 && (
               <>
                 <div
                   aria-hidden="true"
-                  className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 z-10 w-24 xl:w-32 bg-gradient-to-r from-[#ECECE0]/80 via-[#ECECE0]/30 to-transparent"
+                  className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 z-10 w-24 xl:w-32 bg-gradient-to-r from-[var(--sec-bg,var(--t-surface-alt))] to-transparent opacity-85"
                 />
                 <div
                   aria-hidden="true"
-                  className="hidden lg:block pointer-events-none absolute inset-y-0 right-0 z-10 w-24 xl:w-32 bg-gradient-to-l from-[#ECECE0]/80 via-[#ECECE0]/30 to-transparent"
+                  className="hidden lg:block pointer-events-none absolute inset-y-0 right-0 z-10 w-24 xl:w-32 bg-gradient-to-l from-[var(--sec-bg,var(--t-surface-alt))] to-transparent opacity-85"
                 />
               </>
             )}
@@ -519,10 +520,10 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                       tabIndex={isInteractiveCopy ? 0 : -1}
                       onClick={() => openSlideLightbox(itemIndex)}
                       aria-label={`Open full photo: ${item.title}`}
-                      className={`group relative block w-full aspect-[5/6] overflow-hidden text-left bg-[#1C3325] rounded-[1.5rem] transition-[box-shadow,transform] duration-500 ${
+                      className={`group relative block w-full aspect-[5/6] overflow-hidden text-left bg-[var(--t-dark)] t-card transition-[box-shadow,transform] duration-500 ${
                         isActiveSlide
-                          ? 'shadow-[0_24px_52px_rgba(22,36,28,0.18)] ring-1 ring-[#16241C]/12'
-                          : 'shadow-[0_14px_32px_rgba(22,36,28,0.11)] ring-1 ring-[#16241C]/8 hover:-translate-y-1'
+                          ? 'shadow-[0_24px_52px_rgba(22,36,28,0.18)] ring-1 ring-black/10'
+                          : 'shadow-[0_14px_32px_rgba(22,36,28,0.11)] ring-1 ring-black/5 hover:-translate-y-1'
                       }`}
                     >
                       <img
@@ -554,10 +555,10 @@ export function GallerySection({ gallery }: GallerySectionProps) {
 
                     {/* Below-card title, 2-line description, and Full View CTA */}
                     <div className="mt-4 px-0.5 flex flex-col">
-                      <h3 className="font-display font-extrabold tracking-[-0.025em] leading-[1.2] text-lg xl:text-[1.22rem] text-[#1A1F25] truncate">
+                      <h3 className="font-display font-extrabold tracking-[-0.025em] leading-[1.2] text-lg xl:text-[1.22rem] text-[var(--t-ink)] truncate">
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 text-[13.5px] xl:text-sm leading-[1.55] text-[#47524C] line-clamp-2 min-h-[2.7rem]">
+                      <p className="mt-1.5 text-[13.5px] xl:text-sm leading-[1.55] text-[var(--t-muted)] line-clamp-2 min-h-[2.7rem]">
                         {item.description.replace(/\s+/g, ' ').trim()}
                       </p>
 
@@ -566,15 +567,17 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                           type="button"
                           tabIndex={isInteractiveCopy ? 0 : -1}
                           onClick={() => openSlideLightbox(itemIndex)}
-                          className={`inline-flex items-center justify-center gap-2 rounded-full font-display font-bold text-xs px-4.5 min-h-[44px] active:scale-[0.98] transition-colors duration-500 ${
+                          className={`inline-flex items-center justify-center gap-2 t-pill font-display font-bold text-xs px-4.5 min-h-[44px] active:scale-[0.98] transition-colors duration-500 ${
                             isActiveSlide
-                              ? 'bg-[#16241C] hover:bg-[#23382C] text-[#F5F5EB] shadow-[0_8px_20px_rgba(22,36,28,0.14)]'
-                              : 'bg-white hover:bg-[#DEF4B4] border border-[#CFD2BF] text-[#1A1F25]'
+                              ? 'bg-[var(--t-dark)] hover:bg-[var(--t-dark-hover)] text-[var(--t-on-dark)] shadow-[0_8px_20px_rgba(22,36,28,0.14)]'
+                              : 'bg-[var(--t-card)] hover:bg-[var(--t-accent-soft)] border border-[var(--t-border-strong)] text-[var(--t-ink)]'
                           }`}
                         >
                           <ExpandIcon
                             className={`w-3.5 h-3.5 shrink-0 transition-colors duration-500 ${
-                              isActiveSlide ? 'text-[#BFF16A]' : 'text-[#476208]'
+                              isActiveSlide
+                                ? 'text-[var(--t-accent)]'
+                                : 'text-[var(--t-accent-text)]'
                             }`}
                           />
                           <span>{gallery.ctaLabel}</span>
@@ -595,7 +598,7 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                   type="button"
                   onClick={goPrev}
                   aria-label="Previous gallery photo"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-white hover:bg-[#DEF4B4] active:scale-[0.96] border border-[#CFD2BF] text-[#1A1F25] transition-colors"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[var(--t-card)] hover:bg-[var(--t-accent-soft)] active:scale-[0.96] border border-[var(--t-border-strong)] text-[var(--t-ink)] transition-colors"
                 >
                   <ArrowLeftIcon className="w-4 h-4" />
                 </button>
@@ -603,7 +606,7 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                   type="button"
                   onClick={goNext}
                   aria-label="Next gallery photo"
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-white hover:bg-[#DEF4B4] active:scale-[0.96] border border-[#CFD2BF] text-[#1A1F25] transition-colors"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[var(--t-card)] hover:bg-[var(--t-accent-soft)] active:scale-[0.96] border border-[var(--t-border-strong)] text-[var(--t-ink)] transition-colors"
                 >
                   <ArrowRightIcon className="w-4 h-4" />
                 </button>
@@ -617,7 +620,7 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                         ? 'Resume automatic gallery slideshow'
                         : 'Pause automatic gallery slideshow'
                     }
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white hover:bg-[#DEF4B4] active:scale-[0.96] border border-[#CFD2BF] text-[#1A1F25] text-xs font-display font-bold px-4 min-h-[44px] transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 t-pill bg-[var(--t-card)] hover:bg-[var(--t-accent-soft)] active:scale-[0.96] border border-[var(--t-border-strong)] text-[var(--t-ink)] text-xs font-display font-bold px-4 min-h-[44px] transition-colors"
                   >
                     {userPaused ? (
                       <>
@@ -649,8 +652,8 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                       <span
                         className={`block h-2.5 rounded-full transition-all duration-200 ${
                           isCurrent
-                            ? 'w-6 bg-[#16241C]'
-                            : 'w-2.5 bg-[#636E61] hover:bg-[#476208]'
+                            ? 'w-6 bg-[var(--t-dark)]'
+                            : 'w-2.5 bg-[var(--t-muted)] opacity-60 hover:opacity-100 hover:bg-[var(--t-accent-text)]'
                         }`}
                       />
                     </button>
@@ -658,7 +661,7 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                 })}
               </div>
 
-              <span className="font-display font-bold text-xs tracking-[0.1em] text-[#47524C] pl-1">
+              <span className="font-display font-bold text-xs tracking-[0.1em] text-[var(--t-muted)] pl-1">
                 {String(safeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
               </span>
             </div>
@@ -680,15 +683,15 @@ export function GallerySection({ gallery }: GallerySectionProps) {
             aria-modal="true"
             aria-labelledby="gallery-lightbox-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[920px] max-h-[92vh] overflow-y-auto rounded-3xl bg-white text-[#1A1F25] border border-[#D8DAC8] shadow-[0_28px_72px_rgba(0,0,0,0.45)] flex flex-col"
+            className="w-full max-w-[920px] max-h-[92vh] overflow-y-auto t-card bg-[var(--t-card)] text-[var(--t-ink)] border border-[var(--t-border)] shadow-[0_28px_72px_rgba(0,0,0,0.45)] flex flex-col"
           >
-            <div className="shrink-0 sticky top-0 z-10 flex items-center justify-between gap-3 bg-white border-b border-[#E6E7D9] px-5 sm:px-7 py-3.5">
+            <div className="shrink-0 sticky top-0 z-10 flex items-center justify-between gap-3 bg-[var(--t-card)] border-b border-[var(--t-border)] px-5 sm:px-7 py-3.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center rounded-lg bg-[#DEF4B4] px-3 py-1 text-xs font-display font-bold text-[#1A1F25]">
+                <span className="inline-flex items-center rounded-lg bg-[var(--t-accent-soft)] px-3 py-1 text-xs font-display font-bold text-[var(--t-on-accent-soft)]">
                   {String(safeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
                 </span>
                 {activeItem.tag && (
-                  <span className="text-xs font-display font-bold uppercase tracking-[0.12em] text-[#476208]">
+                  <span className="text-xs font-display font-bold uppercase tracking-[0.12em] text-[var(--t-accent-text)]">
                     {activeItem.tag}
                   </span>
                 )}
@@ -698,14 +701,14 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                 type="button"
                 onClick={closeLightbox}
                 aria-label="Close photo preview"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-[#D8DAC8] text-[#1A1F25] hover:bg-[#F5F5EB] transition-colors shrink-0"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-[var(--t-border)] text-[var(--t-ink)] hover:bg-[var(--t-canvas-soft)] transition-colors shrink-0"
               >
                 <CloseIcon className="w-5 h-5" />
               </button>
             </div>
 
             {/* Full uncropped original photo stage above description */}
-            <div className="shrink-0 w-full bg-[#111C16] px-4 py-5 sm:px-6 sm:py-6 flex items-center justify-center min-h-[240px] overflow-hidden">
+            <div className="shrink-0 w-full bg-[var(--t-dark-deep)] px-4 py-5 sm:px-6 sm:py-6 flex items-center justify-center min-h-[240px] overflow-hidden">
               <img
                 src={activeItem.image}
                 alt={activeItem.alt}
@@ -719,12 +722,12 @@ export function GallerySection({ gallery }: GallerySectionProps) {
               <div>
                 <h3
                   id="gallery-lightbox-title"
-                  className="font-display font-extrabold text-2xl sm:text-3xl leading-tight text-[#1A1F25]"
+                  className="font-display font-extrabold text-2xl sm:text-3xl leading-tight text-[var(--t-ink)]"
                 >
                   {activeItem.title}
                 </h3>
 
-                <div className="mt-4 space-y-4 text-[15px] leading-[1.75] text-[#47524C]">
+                <div className="mt-4 space-y-4 text-[15px] leading-[1.75] text-[var(--t-muted)]">
                   {activeItem.description
                     .split(/\n+/)
                     .map((para) => para.trim())
@@ -736,11 +739,11 @@ export function GallerySection({ gallery }: GallerySectionProps) {
               </div>
 
               {count > 1 && (
-                <div className="pt-5 border-t border-[#E6E7D9] flex items-center justify-between gap-3">
+                <div className="pt-5 border-t border-[var(--t-border)] flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={goPrev}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-[#CFD2BF] hover:bg-[#F5F5EB] text-[#1A1F25] font-semibold text-sm px-4 min-h-[44px] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 t-pill border border-[var(--t-border-strong)] hover:bg-[var(--t-canvas-soft)] text-[var(--t-ink)] font-semibold text-sm px-4 min-h-[44px] transition-colors"
                   >
                     <ArrowLeftIcon className="w-4 h-4" />
                     <span>Previous</span>
@@ -748,7 +751,7 @@ export function GallerySection({ gallery }: GallerySectionProps) {
                   <button
                     type="button"
                     onClick={goNext}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#BFF16A] hover:bg-[#ACE44E] text-[#1A1F25] font-display font-bold text-sm px-5 min-h-[44px] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 t-pill bg-[var(--t-accent)] hover:bg-[var(--t-accent-hover)] text-[var(--t-on-accent)] font-display font-bold text-sm px-5 min-h-[44px] transition-colors"
                   >
                     <span>Next</span>
                     <ArrowRightIcon className="w-4 h-4" />
